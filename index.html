@@ -1,0 +1,3010 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回転数シミュレーター</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    background: #f4f1ea; color: #222; line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 12px 40px; }
+  header { padding: 12px 0 4px; }
+  h1 { font-size: 20px; margin: 0; }
+  h1 small { font-size: 13px; color: #777; font-weight: normal; margin-left: 6px; }
+  .notice {
+    position: sticky; top: 0; z-index: 5;
+    background: #fff4d6; border: 1px solid #e8c873; color: #6b4e00;
+    font-size: 13px; padding: 6px 10px; border-radius: 6px; margin: 8px 0;
+  }
+  .tabs { display: flex; gap: 0; margin: 8px 0; border-radius: 10px; overflow: hidden; border: 1px solid #2d5f8b; }
+  .tabs button { flex: 1; padding: 10px; font-size: 15px; border: 0; background: #fff; color: #2d5f8b; }
+  .tabs button.on { background: #2d5f8b; color: #fff; font-weight: bold; }
+  .modes { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .modes button {
+    flex: 1 1 22%; padding: 10px 4px; font-size: 14px; border-radius: 8px;
+    border: 1px solid #bbb; background: #fff; color: #333;
+  }
+  .modes.six button { flex: 1 1 30%; }
+  .modes button.on { background: #555; color: #fff; border-color: #555; }
+  .canvasBox { width: 100%; border-radius: 8px; overflow: hidden; border: 1px solid #ccc; background: #222; }
+  canvas { display: block; touch-action: none; width: 100%; }
+  .hint { font-size: 13px; color: #555; margin: 6px 0; min-height: 1.6em; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .row label { flex: 0 0 auto; font-size: 14px; }
+  .row input[type=range] { flex: 1; }
+  .row .val { flex: 0 0 auto; font-size: 13px; color: #555; min-width: 3em; text-align: right; }
+  .tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .tools button { flex: 1 1 45%; padding: 8px 4px; font-size: 13px; border-radius: 8px; border: 1px solid #bbb; background: #fff; }
+  .tools button.miss { border-color: #e08a00; color: #a05a00; font-weight: bold; }
+  .big {
+    width: 100%; padding: 14px; font-size: 18px; font-weight: bold; border: 0;
+    border-radius: 10px; background: #c8372d; color: #fff; margin: 8px 0;
+  }
+  .big:disabled { background: #aaa; }
+  .pick {
+    display: block; text-align: center; width: 100%; padding: 14px; font-size: 17px; font-weight: bold;
+    border-radius: 10px; background: #2d5f8b; color: #fff; margin: 8px 0; cursor: pointer;
+  }
+  .pick input { display: none; }
+  .zoom { display: flex; gap: 6px; margin: 6px 0; }
+  .zoom button { flex: 1; padding: 8px; font-size: 14px; border-radius: 8px; border: 1px solid #bbb; background: #fff; }
+  .status { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; font-size: 14px; margin: 8px 0; }
+  .status.warn { border-color: #e0a000; background: #fffaf0; }
+  .private { font-size: 12px; color: #3a6b3a; margin: 0 0 6px; }
+  .legend { font-size: 12px; color: #555; margin: 4px 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 3px 0 8px; vertical-align: -1px; }
+  .bar { height: 8px; background: #ddd; border-radius: 4px; overflow: hidden; display: none; }
+  .bar div { height: 100%; width: 0; background: #c8372d; }
+  .result {
+    background: #fff; border-radius: 10px; padding: 14px; margin: 10px 0;
+    border: 1px solid #ddd; display: none;
+  }
+  .result .main { font-size: 26px; font-weight: bold; color: #c8372d; }
+  .result .prev { font-size: 14px; color: #555; }
+  .result .sub { font-size: 14px; color: #555; }
+  .result h3 { font-size: 15px; margin: 12px 0 4px; }
+  .result.warn { border-color: #e0a000; }
+  .result.stale { opacity: .45; }
+  .aim { background: #fff0f0; border: 1px solid #f0b0b0; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  .pats { font-size: 13px; }
+  .pats .p { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+  .pats .p span:first-child { flex: 0 0 9.5em; }
+  .pats .p .b { flex: 1; height: 10px; background: #eee; border-radius: 5px; overflow: hidden; }
+  .pats .p .b i { display: block; height: 100%; background: #e08a80; }
+  .pats .p.best .b i { background: #c8372d; }
+  .pats .p.best { font-weight: bold; }
+  .pats .p span:last-child { flex: 0 0 3.5em; text-align: right; }
+  details { background: #fff; border-radius: 10px; padding: 10px 14px; margin: 10px 0; border: 1px solid #ddd; }
+  summary { font-weight: bold; cursor: pointer; }
+  .set { margin: 10px 0; }
+  .set input[type=number] { width: 90px; font-size: 16px; padding: 4px; }
+  .set p { font-size: 12px; color: #666; margin: 2px 0 0; }
+  .small-btn { padding: 8px 12px; font-size: 14px; border-radius: 8px; border: 1px solid #bbb; background: #fff; margin: 4px 4px 4px 0; }
+  ul { padding-left: 20px; font-size: 14px; }
+  .hidden { display: none !important; }
+  /* 機種とボーダー */
+  .machine { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  .machine h2 { font-size: 16px; margin: 0 0 6px; }
+  .mrow { margin: 8px 0; }
+  .mrow > .lbl { font-size: 13px; color: #555; display: block; margin-bottom: 2px; }
+  .nameBox { position: relative; }
+  .nameBox input { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #bbb; border-radius: 8px; }
+  .nameBox .clear { position: absolute; right: 6px; top: 6px; border: 0; background: #eee; border-radius: 6px; padding: 5px 9px; font-size: 14px; }
+  .sugg { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; border: 1px solid #bbb;
+          border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto; }
+  .sugg div { padding: 10px; font-size: 15px; border-bottom: 1px solid #eee; cursor: pointer; }
+  .sugg div:last-child { border-bottom: 0; }
+  .sugg div small { color: #888; margin-left: 6px; }
+  .sugg div.mine::after { content: '自分で追加'; font-size: 11px; color: #2d5f8b; border: 1px solid #2d5f8b; border-radius: 4px; padding: 0 4px; margin-left: 6px; }
+  .seg { display: flex; border: 1px solid #2d5f8b; border-radius: 8px; overflow: hidden; }
+  .seg button { flex: 1; padding: 9px 4px; font-size: 14px; border: 0; background: #fff; color: #2d5f8b; }
+  .seg button.on { background: #2d5f8b; color: #fff; font-weight: bold; }
+  .machine select { width: 100%; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid #bbb; background: #fff; }
+  .borderInfo { background: #f3f7fb; border: 1px solid #c9d9ea; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  .borderInfo.warn { background: #fffaf0; border-color: #e0a000; }
+  .borderInfo b.num { font-size: 20px; color: #2d5f8b; }
+  .manual { display: flex; align-items: center; gap: 8px; font-size: 14px; flex-wrap: wrap; }
+  .manual input[type=number] { width: 90px; font-size: 16px; padding: 4px; }
+  .mine-list { font-size: 14px; margin: 6px 0 0; padding: 0; list-style: none; }
+  .mine-list li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid #eee; }
+  .mine-list li span { flex: 1; }
+  .mine-list li button { padding: 4px 10px; font-size: 13px; border-radius: 6px; border: 1px solid #c88; background: #fff; color: #a33; }
+  .addForm input[type=text] { width: 100%; font-size: 16px; padding: 8px; border: 1px solid #bbb; border-radius: 8px; margin: 4px 0; }
+  .addForm input[type=number] { width: 90px; font-size: 16px; padding: 4px; }
+  .cmp { background: #f3f7fb; border: 1px solid #c9d9ea; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  .cmp.warn { background: #fffaf0; border-color: #e0a000; }
+  /* 評価 */
+  .grade { display: flex; align-items: center; gap: 12px; margin: 10px 0 6px; padding: 8px 10px;
+           border-radius: 10px; border: 2px solid var(--gc); background: #fff; }
+  .grade .gl { font-size: 46px; font-weight: 900; line-height: 1; color: var(--gc); width: 56px; text-align: center; }
+  .grade .gt b { font-size: 17px; color: var(--gc); }
+  .evalRow { display: flex; gap: 8px; margin: 6px 0; }
+  .evalRow .ev { flex: 1; background: #f7f7f7; border-radius: 8px; padding: 6px 10px; text-align: center; }
+  .evalRow .ev .sub { display: block; }
+  .evalRow .ev b { font-size: 20px; }
+  .evalRow .ev b.good { color: #d4145a; }
+  .evalRow .ev b.bad { color: #3a6fc4; }
+  .reason { font-size: 14px; margin: 6px 0; }
+  .comment { font-size: 15px; font-weight: bold; background: #222; color: #ffe14d; border-radius: 8px; padding: 8px 12px; margin: 6px 0; }
+  .caution { font-size: 13px; color: #6b4e00; background: #fff4d6; border: 1px solid #e8c873; border-radius: 6px; padding: 6px 10px; margin-top: 10px; }
+  /* 写真の品質チェック */
+  .qbox .qt { font-weight: bold; margin-bottom: 2px; }
+  .qbox ul { list-style: none; padding: 0; margin: 0; }
+  .qbox li { display: flex; gap: 6px; padding: 2px 0; font-size: 14px; }
+  .qbox li .m { flex: 0 0 1.4em; font-weight: bold; text-align: center; }
+  .qbox li.ok .m { color: #2a8a2a; }
+  .qbox li.warn .m { color: #d08000; }
+  .qbox li.ng .m { color: #c8372d; }
+  .qbox li .k { flex: 0 0 4.5em; color: #555; }
+  .cant h3 { color: #c8372d; margin-top: 0; }
+  .cant ul { margin: 4px 0; }
+  .qnote { font-size: 13px; background: #fffaf0; border: 1px solid #e0a000; border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
+  /* 当たり風の演出 */
+  .jp { position: fixed; inset: 0; z-index: 50; overflow: hidden; animation: jpIn .25s ease-out; }
+  .jp.out { opacity: 0; transition: opacity .3s; }
+  .jp canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .jpFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+             animation-name: jpFlash; animation-timing-function: ease-out; }
+  @keyframes jpFlash { 0% { opacity: .55; } 35% { opacity: 0; } 100% { opacity: 0; } }
+  .jpFrame { position: absolute; inset: 0; pointer-events: none; border: 10px solid #ff1744;
+             box-shadow: inset 0 0 40px 10px rgba(255,23,68,.8), 0 0 30px #ff1744;
+             animation: jpHue 1.6s linear infinite; }
+  @keyframes jpHue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+  .jpText { position: absolute; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none;
+            animation: jpZoom .6s cubic-bezier(.2,1.6,.4,1) both, jpShake .5s .6s ease-in-out 2; }
+  .jpSmall { font-size: clamp(22px, 7vw, 40px); font-weight: 900; color: #fff; letter-spacing: .05em;
+             text-shadow: 0 0 8px #d500f9, 0 0 18px #d500f9, 3px 3px 0 #000; font-style: italic; }
+  .jpBig { font-size: clamp(36px, 13vw, 96px); font-weight: 900; line-height: 1.1; font-style: italic;
+           background: linear-gradient(180deg, #fffde7 0%, #ffe600 40%, #ff9100 70%, #ff1744 100%);
+           -webkit-background-clip: text; background-clip: text; color: transparent;
+           -webkit-text-stroke: 2px #4a0000; filter: drop-shadow(0 0 12px rgba(255,200,0,.9)) drop-shadow(4px 4px 0 #000); }
+  .jpNum { font-size: clamp(34px, 11vw, 70px); font-weight: 900; color: #fff;
+           text-shadow: 0 0 10px #ff1744, 0 0 22px #ff1744, 3px 3px 0 #000; }
+  .jpNum span { font-size: .5em; margin-left: 4px; }
+  .jpNote { font-size: 12px; color: #fff; margin-top: 8px; text-shadow: 1px 1px 0 #000; }
+  .jpSkip { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.75); font-size: 13px; }
+  @keyframes jpIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes jpZoom { 0% { transform: scale(4) rotate(-8deg); opacity: 0; } 100% { transform: scale(1) rotate(-4deg); opacity: 1; } }
+  @keyframes jpShake { 0%,100% { transform: rotate(-4deg) translateX(0); } 25% { transform: rotate(-4deg) translateX(-8px); } 75% { transform: rotate(-4deg) translateX(8px); } }
+  .jpMini { position: fixed; left: 50%; top: 35%; transform: translateX(-50%); z-index: 50; text-align: center;
+            background: #1a0030; color: #ffe600; border: 3px solid #ff1744; border-radius: 14px; padding: 16px 24px;
+            font-size: 22px; font-weight: 900; box-shadow: 0 0 24px rgba(255,23,68,.6); animation: jpIn .4s ease-out; }
+  .jpMini small { font-size: 12px; color: #fff; font-weight: normal; }
+  /* =====================================================================
+     パチンコ風の配色(赤・黄・紫の、はっきりした色と光る枠)
+     ここから下が、上の色をまとめて上書きする
+     ===================================================================== */
+  :root { --red: #ff1f4b; --yel: #ffd400; --pur: #b04dff; --card: #1e0830; --line: #5a2d7a; --txt: #f3ecff; --sub: #c9b8e0; }
+  body { background: radial-gradient(ellipse at top, #3a0a4a 0%, #12001c 55%, #0a0010 100%) fixed; color: var(--txt); }
+  header { text-align: center; padding: 14px 0 6px; margin: 8px 0 4px; border-radius: 14px;
+           border: 2px solid var(--red); background: linear-gradient(180deg, #2a0030, #14001e);
+           animation: glow 2.4s ease-in-out infinite; }
+  @keyframes glow { 0%,100% { box-shadow: 0 0 8px var(--red), inset 0 0 8px rgba(255,31,75,.4); }
+                    50% { box-shadow: 0 0 22px var(--pur), inset 0 0 14px rgba(176,77,255,.5); } }
+  h1 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: .04em;
+       background: linear-gradient(180deg, #fffde7, var(--yel) 45%, #ff8a00 75%, var(--red));
+       -webkit-background-clip: text; background-clip: text; color: transparent;
+       filter: drop-shadow(0 0 6px rgba(255,200,0,.7)) drop-shadow(2px 2px 0 #000); }
+  header .tag { font-size: 13px; color: #ff9fd0; letter-spacing: .2em; text-shadow: 0 0 6px var(--pur); }
+  .notice { background: #2e2200; border-color: var(--yel); color: #ffe27a; }
+  .tabs { border: 2px solid var(--red); box-shadow: 0 0 10px rgba(255,31,75,.5); }
+  .tabs button { background: var(--card); color: #ffd0dc; }
+  .tabs button.on { background: linear-gradient(90deg, var(--red), var(--pur)); color: #fff; text-shadow: 0 0 6px #000; }
+  .modes button { background: #2a1040; color: #eee; border-color: var(--line); }
+  .modes button.on { background: var(--yel); color: #000; border-color: var(--yel); box-shadow: 0 0 10px rgba(255,212,0,.6); }
+  .canvasBox { border: 2px solid var(--pur); box-shadow: 0 0 12px rgba(176,77,255,.5); }
+  .hint, .sub, .result .sub, .row .val, .legend, .set p, .result .prev { color: var(--sub); }
+  .tools button, .zoom button, .small-btn { background: #2a1040; color: #eee; border-color: var(--line); }
+  .tools button.miss { border-color: #ff9100; color: #ffb347; }
+  .tools button:disabled { opacity: .45; }
+  .big { background: linear-gradient(180deg, #ff5a3c, var(--red) 55%, #b0002a); color: #fff;
+         box-shadow: 0 0 14px rgba(255,31,75,.7), inset 0 2px 0 rgba(255,255,255,.35); text-shadow: 1px 1px 0 #600; }
+  .big:disabled { background: #555; box-shadow: none; }
+  .pick { background: linear-gradient(180deg, #d066ff, var(--pur) 55%, #6a00b0); box-shadow: 0 0 14px rgba(176,77,255,.7); }
+  .status { background: var(--card); border-color: var(--line); color: var(--txt); }
+  .status.warn { background: #33220a; border-color: #ffb000; }
+  .private { color: #7dffa0; }
+  .bar { background: #333; }
+  .bar div { background: linear-gradient(90deg, var(--yel), var(--red), var(--pur)); }
+  .result { background: var(--card); border: 2px solid var(--red); color: var(--txt); animation: glow 2.4s ease-in-out infinite; }
+  .result.warn { border-color: #ffb000; animation: none; }
+  .result .main { color: var(--yel); text-shadow: 0 0 10px rgba(255,212,0,.6), 2px 2px 0 #000; }
+  .aim { background: #3a0a1a; border-color: #ff5c7a; }
+  .pats .p .b { background: #33204a; }
+  .pats .p .b i { background: #ff7aa0; }
+  .pats .p.best .b i { background: linear-gradient(90deg, var(--yel), var(--red)); }
+  details { background: var(--card); border-color: var(--line); color: var(--txt); }
+  summary { color: var(--yel); }
+  input[type=number], input[type=text], select { background: #120020; color: #fff; border: 1px solid #7a4a9a; }
+  .machine { background: var(--card); border: 2px solid var(--pur); box-shadow: 0 0 10px rgba(176,77,255,.35); }
+  .machine h2 { color: var(--yel); }
+  .mrow > .lbl { color: var(--sub); }
+  .nameBox input { background: #120020; color: #fff; border-color: #7a4a9a; }
+  .nameBox .clear { background: #3a1a55; color: #fff; }
+  .sugg { background: #22093a; border-color: var(--pur); }
+  .sugg div { border-bottom-color: #3a2050; }
+  .sugg div small { color: #b9a5d6; }
+  .sugg div.mine::after { color: #9fd0ff; border-color: #9fd0ff; }
+  .seg { border-color: var(--red); }
+  .seg button { background: #1a0628; color: #ffd0dc; }
+  .seg button.on { background: linear-gradient(90deg, var(--red), var(--pur)); color: #fff; }
+  .borderInfo, .cmp { background: #14183a; border-color: #4a5bd0; color: var(--txt); }
+  .borderInfo.warn, .cmp.warn { background: #33220a; border-color: #ffb000; }
+  .borderInfo b.num { color: #7fd4ff; }
+  .mine-list li { border-bottom-color: #3a2050; }
+  .mine-list li button { background: #2a0a14; color: #ff8fa3; border-color: #a33; }
+  .grade { background: #12001c; box-shadow: 0 0 14px var(--gc); }
+  .grade .gl { text-shadow: 0 0 12px var(--gc), 2px 2px 0 #000; }
+  .evalRow .ev { background: #2a1040; }
+  .evalRow .ev b.good { color: #ff5c88; }
+  .evalRow .ev b.bad { color: #7fb2ff; }
+  .comment { border: 1px solid var(--yel); box-shadow: 0 0 10px rgba(255,212,0,.35); }
+  .caution, .qnote { background: #2e2200; border-color: var(--yel); color: #ffe27a; }
+  .qbox li .k { color: var(--sub); }
+  .qbox li.ok .m { color: #4be07a; }
+  .qbox li.warn .m { color: #ffb000; }
+  .qbox li.ng .m { color: #ff4f6a; }
+  .cant h3 { color: #ff4f6a; }
+  /* 注意書き(いつも表示) */
+  .rules { background: #2a0010; border: 2px solid var(--red); border-radius: 10px; padding: 10px 12px; margin: 8px 0;
+           font-size: 13px; color: #ffe6ea; line-height: 1.65; }
+  .rules .rt { font-weight: bold; color: var(--yel); margin-bottom: 2px; }
+  /* 同意画面 */
+  .consent { position: fixed; inset: 0; z-index: 100; overflow-y: auto; padding: 16px 12px;
+             background: radial-gradient(ellipse at top, #4a0a5a 0%, #12001c 60%, #000 100%); }
+  .consentBox { max-width: 560px; margin: 0 auto; }
+  .consent .ctitle { text-align: center; font-size: 30px; font-weight: 900; font-style: italic; margin-top: 10px;
+                     background: linear-gradient(180deg, #fffde7, var(--yel) 45%, #ff8a00 75%, var(--red));
+                     -webkit-background-clip: text; background-clip: text; color: transparent;
+                     filter: drop-shadow(0 0 8px rgba(255,200,0,.8)) drop-shadow(2px 2px 0 #000); }
+  .consent .csub { text-align: center; color: #ff9fd0; font-size: 14px; margin-bottom: 8px; }
+  .consent .rules { font-size: 14px; }
+  /* 結果発表のカットイン */
+  .cutin { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+  .cutin .band { position: absolute; left: -10%; right: -10%; top: 38%; height: 120px; transform: skewY(-8deg);
+                 background: linear-gradient(90deg, var(--red), var(--pur), var(--red));
+                 border-top: 4px solid var(--yel); border-bottom: 4px solid var(--yel);
+                 box-shadow: 0 0 30px rgba(255,31,75,.8); animation: band 1.1s ease-in-out both; }
+  .cutin .ct { position: absolute; left: 0; right: 0; top: calc(38% + 18px); text-align: center; font-size: 46px; font-weight: 900;
+               font-style: italic; color: #fff; text-shadow: 0 0 10px var(--yel), 3px 3px 0 #000; animation: ctText 1.1s ease-in-out both; }
+  .cutin .ct b { color: var(--gc, var(--yel)); font-size: 60px; margin-left: 10px; text-shadow: 0 0 14px var(--gc, var(--yel)), 3px 3px 0 #000; }
+  @keyframes band { 0% { transform: skewY(-8deg) translateX(110%); } 25%, 75% { transform: skewY(-8deg) translateX(0); } 100% { transform: skewY(-8deg) translateX(-110%); } }
+  @keyframes ctText { 0% { transform: translateX(-120%); opacity: 0; } 25%, 75% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(120%); opacity: 0; } }
+  .result.pop { animation: pop .45s cubic-bezier(.2,1.5,.4,1) both, glow 2.4s .45s ease-in-out infinite; }
+  @keyframes pop { 0% { transform: scale(.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body>
+<!-- ===== 最初に開いた時の同意画面 ===== -->
+<div class="consent hidden" id="consent">
+  <div class="consentBox">
+    <div class="ctitle">回転数シミュレーター</div>
+    <div class="csub">釘の写真から、千円あたりの回転数を予報します</div>
+    <div class="rules">
+      <div class="rt">※ご利用上の注意</div>
+      <div>・ホールでの撮影は、お店のルールで禁止されていることがあります。必ず、店員さんに許可を確認してから撮影してください。撮影が禁止されている場合は、このアプリで写真を撮らないでください。</div>
+      <div>・他のお客さんや店員さんが写り込まないよう、ご注意ください。</div>
+      <div>・写真は、お使いの端末の中だけで処理され、外部には送信されません。</div>
+      <div>・表示される数値は、計算による推定値です。実際の回転数とは異なります。</div>
+      <div>・遊技は、無理のない範囲でお楽しみください。</div>
+    </div>
+    <button class="big" id="agreeBtn">同意して始める</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <h1>回転数シミュレーター</h1>
+    <div class="tag">釘読み × 回転数予報</div>
+  </header>
+
+  <div class="notice">計算による推定値です。実際の回転数とは異なります。</div>
+
+  <div class="tabs" id="tabs">
+    <button data-screen="photo" class="on">写真から</button>
+    <button data-screen="sim">読み取り確認</button>
+  </div>
+
+  <div class="modes" id="modes">
+    <button data-mode="move" class="on">動かす</button>
+    <button data-mode="add">釘を追加</button>
+    <button data-mode="delete">削除</button>
+    <button data-mode="heso">ヘソ釘</button>
+    <button data-mode="wm" class="simOnly">風車を置く</button>
+    <button data-mode="yaku" class="simOnly">役物を置く</button>
+  </div>
+
+  <!-- ===== 写真の画面 ===== -->
+  <section id="photoScreen">
+    <div class="rules">
+      <div class="rt">※ご利用上の注意</div>
+      <div>・ホールでの撮影は、お店のルールで禁止されていることがあります。必ず、店員さんに許可を確認してから撮影してください。撮影が禁止されている場合は、このアプリで写真を撮らないでください。</div>
+      <div>・他のお客さんや店員さんが写り込まないよう、ご注意ください。</div>
+      <div>・写真は、お使いの端末の中だけで処理され、外部には送信されません。</div>
+      <div>・表示される数値は、計算による推定値です。実際の回転数とは異なります。</div>
+      <div>・遊技は、無理のない範囲でお楽しみください。</div>
+    </div>
+    <label class="pick">写真を撮る / 選ぶ
+      <input type="file" id="fileInput" accept="image/*">
+    </label>
+    <p class="private">写真はこの端末の中だけで処理します。外部には送信しません。</p>
+
+    <div id="photoArea" class="hidden">
+      <div class="canvasBox"><canvas id="photo"></canvas></div>
+      <div class="zoom">
+        <button id="zoomIn">拡大</button>
+        <button id="zoomOut">縮小</button>
+        <button id="zoomFit">全体を表示</button>
+      </div>
+      <div class="hint" id="photoHint"></div>
+      <div class="status" id="detectStatus"></div>
+      <div class="status qbox" id="qualityBox"></div>
+      <div class="row">
+        <label for="sens">見つける感度</label>
+        <input type="range" id="sens" min="1" max="10" step="1" value="5">
+        <span class="val" id="sensVal">5</span>
+      </div>
+      <div class="row">
+        <label for="sizeAdj">大きさの調整</label>
+        <input type="range" id="sizeAdj" min="60" max="160" step="1" value="100">
+        <span class="val" id="sizeVal">100%</span>
+      </div>
+      <div class="status" id="hesoStatus"></div>
+      <button class="big" id="photoRunBtn">盤面全体で計算する</button>
+    </div>
+
+    <details>
+      <summary>撮影のコツ</summary>
+      <ul>
+        <li>盤面全体が画面に収まるように撮る。</li>
+        <li>斜めからではなく、盤面の正面から撮る。</li>
+        <li>液晶の光や照明が、ガラスに映り込まない角度で撮る。</li>
+        <li>画面の釘の所をタップして、ピントを合わせてから撮る。</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ===== 読み取り確認の画面 ===== -->
+  <section id="simScreen" class="hidden">
+    <div class="status" id="simSource"></div>
+    <div class="canvasBox"><canvas id="board"></canvas></div>
+    <div class="legend">
+      <i style="background:#20c8f0"></i>釘
+      <i style="background:#e22"></i>ヘソ釘
+      <i style="background:#e08a00"></i>見落とし候補
+      <i style="background:#f39c12"></i>風車
+      <i style="background:#9b59b6"></i>壁(液晶・枠)
+      <i style="background:#3d7be0"></i>役物
+      <i style="background:#2c2"></i>ヘソに入った玉
+    </div>
+    <div class="hint" id="hint"></div>
+    <div class="row hidden" id="wmSizeRow">
+      <label for="wmSize">選んだ風車の大きさ</label>
+      <input type="range" id="wmSize" min="5" max="16" step="0.5" value="9">
+      <span class="val" id="wmSizeVal">直径18mm</span>
+    </div>
+    <div class="tools">
+      <button id="missAllBtn" class="miss">見落とし候補をすべて追加</button>
+      <button id="stageBtn">ステージ: あり</button>
+      <button id="frameAutoBtn">壁を自動に戻す</button>
+      <button id="frameNoneBtn">壁なしにする</button>
+    </div>
+    <button class="big" id="runBtn">この内容で計算する</button>
+  </section>
+
+  <!-- ===== 機種とボーダー(どちらの画面でも使う) ===== -->
+  <section class="machine" id="machineBox">
+    <h2>機種とボーダー</h2>
+    <div class="mrow">
+      <span class="lbl">機種名(ひらがな・カタカナ・名前の一部でも探せます)</span>
+      <div class="nameBox">
+        <input type="text" id="mName" placeholder="例: さくら" autocomplete="off">
+        <button class="clear" id="mClear" type="button">消す</button>
+        <div class="sugg hidden" id="mSugg"></div>
+      </div>
+    </div>
+    <div class="mrow">
+      <span class="lbl">貸玉(1玉の値段)</span>
+      <div class="seg" id="mLend">
+        <button data-v="4" class="on">4円パチンコ</button>
+        <button data-v="1">1円パチンコ</button>
+      </div>
+    </div>
+    <div class="mrow">
+      <span class="lbl">換金率(お店で玉を景品に交換する時の割合)</span>
+      <select id="mRate"></select>
+    </div>
+    <div class="mrow">
+      <div class="borderInfo" id="mInfo"></div>
+    </div>
+    <div class="mrow manual">
+      <label><input type="checkbox" id="mManualOn"> ボーダーを自分で入力する</label>
+      <input type="number" id="mManual" step="0.1" min="5" max="60" placeholder="18.0" disabled>
+      <span>回転</span>
+    </div>
+    <details id="mineBox" style="margin:6px 0 0;padding:6px 10px">
+      <summary>自分の機種を追加・削除する</summary>
+      <div class="addForm">
+        <input type="text" id="addName" placeholder="機種名">
+        <input type="text" id="addKana" placeholder="読み方(ひらがな・なくてもOK)">
+        <label style="font-size:14px">4円・等価のボーダー <input type="number" id="addBorder" step="0.1" min="5" max="60" placeholder="18.0"> 回転</label>
+        <button class="small-btn" id="addBtn" type="button">この機種を追加する</button>
+        <p class="private" style="margin-top:4px">追加した機種は、この端末の中だけに保存されます。</p>
+      </div>
+      <ul class="mine-list" id="mineList"></ul>
+    </details>
+  </section>
+
+  <div class="bar" id="bar"><div></div></div>
+  <div class="result" id="result"></div>
+
+  <details>
+    <summary>設定</summary>
+    <div class="set">
+      <label>補正値(倍率) <input type="number" id="corr" step="0.01" min="0.1" max="5"></label>
+      <p>実際に打った回転数が分かったら、ここを調整して計算結果を近づけます。1.00が標準。例: 計算が18回転で実際が15回転なら 15÷18=0.83 くらいにします。</p>
+    </div>
+    <div class="set">
+      <label>釘の頭の直径(mm) <input type="number" id="headMm" step="0.1" min="1" max="6"></label>
+      <p>写真の上の長さを実際の長さに直すための物差しです。普段は変える必要はありません。</p>
+    </div>
+    <div class="set">
+      <label>演出の強さ
+        <select id="fxLevel" style="font-size:15px;padding:4px">
+          <option value="auto">自動(おすすめ)</option>
+          <option value="big">ド派手</option>
+          <option value="small">控えめ</option>
+          <option value="off">なし</option>
+        </select>
+      </label>
+      <p>推定の下の数字が20回転以上の時に、当たり風の演出が出ます(点滅は1秒に3回より少なくしています)。「自動」は、端末で「動きを減らす」設定をしている時だけ控えめになります。</p>
+    </div>
+    <div class="set">
+      <label><input type="checkbox" id="soundOn"> 効果音を鳴らす</label>
+      <p>最初は鳴らない設定です。音は、このアプリの中で作った音です。</p>
+    </div>
+    <button class="small-btn" id="resetBtn">お試し用の盤面に戻す</button>
+  </details>
+
+  <details>
+    <summary>使い方</summary>
+    <ul>
+      <li><b>写真から</b>: 「写真を撮る / 選ぶ」で盤面全体の写真を読み込みます。釘の候補(水色)とヘソ釘(赤)が自動で付きます。</li>
+      <li>「盤面全体で計算する」を押すと、盤面左上の7か所から玉を落として比べ、一番入りやすい位置を<b>赤い丸</b>で示します。</li>
+      <li><b>読み取り確認</b>: アプリが写真をどう読み取ったかを、写真の上に重ねて表示します。玉の動き(緑=ヘソに入った玉)も写真の上で見られます。ここで直して「この内容で計算する」を押すと、前回との違いも表示します。</li>
+      <li><b>見落とし候補</b>(オレンジの点線の丸): 釘が並んでいる所で1本分空いている場所です。タップすると釘を追加します。</li>
+      <li><b>風車を置く</b>: 写真の風車の真ん中をタップします。選んだ風車は、下の「大きさ」で調整できます。</li>
+      <li><b>役物を置く</b>: 指でなぞって四角を描きます(タップだけなら標準の大きさ)。</li>
+      <li><b>壁(紫)</b>: 「動かす」で白い四角の点を動かすと、形を変えられます。オレンジの「ワープ」の印は、ステージへの入口です。壁のふちに沿って動かせます。</li>
+      <li><b>削除</b>: 釘・風車・役物をタップすると消えます。</li>
+      <li>風車・ステージ・役物は、大まかな形で計算しています。</li>
+      <li><b>機種とボーダー</b>: 機種名を入れると候補が出ます(ひらがな・カタカナ・名前の一部でも探せます)。貸玉と換金率を選ぶと、ボーダーをその条件に直します。機種がない時は、自分で追加するか、ボーダーを手で入力できます。</li>
+    </ul>
+  </details>
+</div>
+
+<!-- 機種データ(ボーダー)。中身は machines.js に書きます -->
+<script src="machines.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   基本の寸法と計算の設定(単位: mm)
+   ===================================================================== */
+const BALL_R = 5.5;                  // 玉の半径(直径11mm)
+const NAIL_R = 1.0;                  // 釘の軸の半径
+const RR = BALL_R + NAIL_R, RR2 = RR * RR;
+const G = 7000;                      // 盤面に沿った重力(mm/秒²)。盤面の傾きと転がりを考えた値
+const PHYS = { E: 0.6, MU: 0.12, JIT: 0.35 };  // 跳ね返り / 摩擦 / 跳ね返り方向のぶれ
+const DT = 0.0005;                   // 計算の時間刻み(秒)
+const MAX_STEPS = 12000;             // 1球あたり最大6秒
+const SPREAD = 6;                    // 落とす位置のばらつき(mm)
+const BALLS_PER_1000 = 250;          // 千円あたりの玉数
+const TIME_BUDGET_MS = 3000;         // 計算にかける時間の目安
+
+// 風車・ステージの大まかな扱い
+const WM_R = 9;                      // 風車の半径の初期値(直径18mm)
+const WM_E = 0.5;                    // 風車に当たった時の跳ね返り
+const WM_KICK = 0.8;                 // 風車が回って玉を左右にはじく強さ
+const STAGE = {
+  prob: 0.12,    // ワープ入口に当たった玉が、ステージに入る割合
+  entryMm: 8,    // ワープ入口の幅の半分(mm)
+  spread: 10,    // ステージから落ちる位置の左右のばらつき(mm)
+  angle: Math.PI + 0.4   // ワープ入口の初期位置(壁の左側の、少し上)
+};
+
+// 打ち方。今は左打ちだけ。右打ちは dropPatterns() に 'right' を足せば追加できる。
+const LAUNCH = { side: 'left' };
+const LEFT_DROPS = [
+  { f: 0.10, strength: 'やや弱め' }, { f: 0.16, strength: 'やや弱め' },
+  { f: 0.22, strength: '中くらい' }, { f: 0.28, strength: '中くらい' }, { f: 0.34, strength: '中くらい' },
+  { f: 0.40, strength: 'やや強め' }, { f: 0.46, strength: 'やや強め' }
+];
+
+const DEFAULTS = { corr: 1.0, headMm: 3.0, fxLevel: 'auto', sound: false };
+const STORE_KEY = 'pachi-sim-v5';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const canvas = $('board'), ctx = canvas.getContext('2d');
+
+/* 盤面のデータ:
+   w, h       … 大きさ(mm)
+   nails      … 釘 [{x, y, heso}]
+   windmills  … 風車 [{x, y, r}]
+   yakus      … 役物(四角) [{x0, y0, x1, y1}]
+   frameMode  … 壁(液晶・枠)の決め方 'auto'(自動) / 'manual'(手で調整) / 'none'(なし)
+   frame      … 壁のだ円 {cx, cy, a, b}
+   stage      … ステージ {on, angle(ワープ入口の位置)}
+   map        … 写真との対応(写真から作った時だけ)
+   photoId    … どの写真から作ったか */
+let board = null;
+let mode = 'move';
+let screen = 'photo';
+let sel = null;            // 選んでいる物 {kind, i}
+let drag = null;           // 動かしている物
+let scale = 1;
+let traces = [];
+let settings = { ...DEFAULTS };
+let running = false;
+let lastAim = null;
+let lastPats = null;
+let prevRange = null;      // 前回の計算結果(比べるため)
+
+/* ===== お試し用の盤面(写真がない時に使う) ===== */
+const PRESET = { roadStart: -6, roadGaps: [-2, 1] };
+function presetBoard() {
+  const n = [];
+  const HX = 210, HY = 385;
+  const FX = 230, FY = 200, FR = 120;
+  const free = (x, y, m) => Math.hypot(x - FX, y - FY) > FR + m;
+  for (let r = 0; r < 2; r++)
+    for (let x = 40 + r * 9; x <= 400; x += 18) if (free(x, 40 + r * 12, 10)) n.push({ x, y: 40 + r * 12 });
+  for (let r = 0; r < 11; r++)
+    for (let c = 0; c < 4; c++) {
+      const x = 22 + c * 22 + (r % 2) * 11, y = 78 + r * 20;
+      if (free(x, y, 22)) n.push({ x, y });
+    }
+  for (let r = 0; r < 14; r++)
+    for (let c = 0; c < 3; c++) {
+      const x = 352 + c * 22 + (r % 2) * 11, y = 78 + r * 22;
+      if (x < 405 && free(x, y, 22)) n.push({ x, y });
+    }
+  for (let i = PRESET.roadStart; i <= 6; i++) if (!PRESET.roadGaps.includes(i)) n.push({ x: 136 + i * 8.6, y: 336 + i * 5.0 });
+  n.push({ x: 194.5, y: 369.5 }, { x: 198.5, y: 375 });
+  n.push({ x: HX - 6.75, y: HY, heso: true }, { x: HX + 6.75, y: HY, heso: true });
+  n.push({ x: 192, y: 394 }, { x: 228, y: 394 });
+  for (let i = 0; i < 8; i++) n.push({ x: 250 + i * 13, y: 360 - i * 6 });
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 6; c++) n.push({ x: 30 + c * 22 + (r % 2) * 11, y: 372 + r * 20 });
+  n.forEach(p => { p.heso = !!p.heso; });
+  return newBoard({ w: 420, h: 450, nails: n, windmills: [{ x: 122, y: 292, r: WM_R }] });
+}
+
+function newBoard(o) {
+  return {
+    w: o.w, h: o.h, nails: o.nails,
+    windmills: o.windmills || [], yakus: o.yakus || [],
+    frameMode: o.frameMode || 'auto', frame: o.frame || null,
+    stage: o.stage || { on: true, angle: STAGE.angle },
+    map: o.map || null, photoId: o.photoId || 0
+  };
+}
+
+/* ===== 保存と読み込み ===== */
+function save() {
+  try {
+    const b = board && {
+      w: board.w, h: board.h, nails: board.nails, windmills: board.windmills, yakus: board.yakus,
+      frameMode: board.frameMode, frame: board.frameMode === 'manual' ? board.frame : null, stage: board.stage
+    };
+    localStorage.setItem(STORE_KEY, JSON.stringify({ settings, board: b }));
+  } catch (e) {}
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (d) {
+      settings = { ...DEFAULTS, ...d.settings };
+      if (d.board && Array.isArray(d.board.nails)) { board = newBoard(d.board); return; }
+    }
+  } catch (e) {}
+  board = presetBoard();
+}
+
+/* ===== 画面の切り替え ===== */
+const HINTS_SIM = {
+  move: '釘・風車・役物を押さえて動かせます。壁(紫)の白い点やワープの印も動かせます。オレンジの点線の丸をタップすると釘を追加します。',
+  add: '釘が写っているのに丸が付いていない所をタップすると、釘を追加します。',
+  delete: '消したい釘・風車・役物をタップしてください。',
+  heso: 'ヘソの左右の釘をタップして2本選びます(赤色になります)。',
+  wm: '風車の真ん中をタップすると置けます。置いた風車をタップすると選べて、下で大きさを変えられます。',
+  yaku: '役物の形に合わせて、指でなぞって四角を描きます。タップだけなら標準の大きさで置きます。'
+};
+const HINTS_PHOTO = {
+  move: '釘を押さえて動かせます。何もない所をなぞると写真が動きます。2本指で拡大・縮小。',
+  add: '釘があるのに丸が付いていない所をタップすると追加します。',
+  delete: '釘ではない所に付いた丸をタップすると消します。',
+  heso: 'ヘソの左右の釘をタップして選びます(赤色)。もう一度タップで解除。'
+};
+function showHints() {
+  $('hint').textContent = HINTS_SIM[mode] || '';
+  $('photoHint').textContent = HINTS_PHOTO[mode] || '風車と役物は「読み取り確認」の画面で置きます。';
+}
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || running) return;
+  setScreen(b.dataset.screen);
+});
+function setScreen(s) {
+  screen = s;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.screen === s));
+  $('photoScreen').classList.toggle('hidden', s !== 'photo');
+  $('simScreen').classList.toggle('hidden', s !== 'sim');
+  document.querySelectorAll('.simOnly').forEach(x => x.classList.toggle('hidden', s !== 'sim'));
+  $('modes').classList.toggle('six', s === 'sim');
+  if (s !== 'sim' && (mode === 'wm' || mode === 'yaku')) setMode('move');
+  if (s === 'sim') { syncBoardFromPhoto(); updateSimSource(); resize(); } else resizePhoto();
+}
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
+  showHints();
+}
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) setMode(b.dataset.mode);
+});
+let hintTimer = null;
+function flashHint(msg) {
+  const el = screen === 'sim' ? $('hint') : $('photoHint');
+  el.textContent = msg;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(showHints, 4000);
+}
+
+/* =====================================================================
+   読み取り確認の画面(盤面をmm単位で扱う。写真がある時は写真を重ねる)
+   ===================================================================== */
+function photoBacked() { return !!(board && board.map && photo.img && board.photoId === photo.id); }
+
+function updateSimSource() {
+  const el = $('simSource');
+  if (photoBacked()) {
+    el.textContent = '読み込んだ写真を、アプリがどう読み取ったかを表示しています。違う所を直してから計算してください。';
+    el.classList.remove('warn');
+  } else {
+    el.textContent = photo.img
+      ? '写真のヘソ釘が決まっていないため、お試し用の盤面を表示しています。「写真から」でヘソ釘を選んでください。'
+      : 'お試し用の盤面を表示しています。写真を読み込むと、写真の上に重ねて表示します。';
+    el.classList.toggle('warn', !!photo.img);
+  }
+}
+
+function resize() {
+  const w = canvas.parentElement.clientWidth;
+  if (!w || !board) return;
+  const dpr = window.devicePixelRatio || 1;
+  scale = w / board.w;
+  const h = board.h * scale;
+  canvas.style.height = h + 'px';
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  draw();
+}
+
+// 壁(液晶・枠)を、必要なら自動で求めておく
+function ensureFrame() {
+  if (board.frameMode !== 'auto' || board.frame || board.frameTried) return;
+  const h = hesoInfo(board.nails);
+  if (!h) return;
+  board.frame = computeFrame(board, h);
+  board.frameTried = true;
+}
+function warpPos() {
+  const f = board.frame;
+  return { x: f.cx + f.a * Math.cos(board.stage.angle), y: f.cy + f.b * Math.sin(board.stage.angle) };
+}
+function frameHandles() {
+  const f = board.frame;
+  return [['L', f.cx - f.a, f.cy], ['R', f.cx + f.a, f.cy], ['T', f.cx, f.cy - f.b], ['B', f.cx, f.cy + f.b]];
+}
+
+function draw() {
+  if (!board) return;
+  const px = 1 / scale;
+  const onPhoto = photoBacked();
+  if (!drag) ensureFrame();
+  if (!drag && onPhoto && !board.missing) board.missing = findMissingNails(board);
+
+  // 背景: 写真(盤面の位置に合わせて傾きも直して描く)か、ベージュの盤面
+  if (onPhoto) {
+    const m = board.map;
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0, 0, board.w, board.h);
+    ctx.save();
+    ctx.transform(m.co / m.ppm, -m.si / m.ppm, m.si / m.ppm, m.co / m.ppm,
+      m.ox - (m.co * m.cx + m.si * m.cy) / m.ppm, m.oy - (-m.si * m.cx + m.co * m.cy) / m.ppm);
+    ctx.drawImage(photo.img, 0, 0);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(0, 0, board.w, board.h);
+  } else {
+    ctx.fillStyle = '#e9dcc0';
+    ctx.fillRect(0, 0, board.w, board.h);
+    ctx.strokeStyle = 'rgba(0,0,0,0.07)';
+    ctx.lineWidth = px;
+    ctx.beginPath();
+    for (let x = 50; x < board.w; x += 50) { ctx.moveTo(x, 0); ctx.lineTo(x, board.h); }
+    for (let y = 50; y < board.h; y += 50) { ctx.moveTo(0, y); ctx.lineTo(board.w, y); }
+    ctx.stroke();
+  }
+
+  // 壁(液晶・枠)とステージ
+  const h = hesoInfo(board.nails);
+  if (board.frame) {
+    const f = board.frame;
+    ctx.fillStyle = 'rgba(155,89,182,0.30)';
+    ctx.strokeStyle = 'rgba(155,89,182,0.95)';
+    ctx.lineWidth = 2 * px;
+    ctx.beginPath(); ctx.ellipse(f.cx, f.cy, f.a, f.b, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (screen === 'sim') {
+      for (const [, x, y] of frameHandles()) {
+        const s = 7 * px;
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#9b59b6';
+        ctx.fillRect(x - s, y - s, 2 * s, 2 * s); ctx.strokeRect(x - s, y - s, 2 * s, 2 * s);
+      }
+    }
+    if (board.stage.on && h) {
+      const w = warpPos();
+      ctx.fillStyle = '#e67e22';
+      ctx.beginPath(); ctx.arc(w.x, w.y, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${11 * px}px sans-serif`; ctx.textAlign = 'center';
+      ctx.fillText('ワープ', w.x, w.y - 8);
+      const sy = Math.min(f.cy + f.b + BALL_R + 1, h.y - 12);
+      ctx.fillStyle = 'rgba(230,126,34,0.9)';
+      ctx.fillText('ステージ', (h.x1 + h.x2) / 2, sy - 3);
+    }
+  }
+
+  // 役物
+  board.yakus.forEach((y, i) => {
+    ctx.fillStyle = 'rgba(61,123,224,0.35)';
+    ctx.strokeStyle = sel && sel.kind === 'yaku' && sel.i === i ? '#fff' : 'rgba(61,123,224,1)';
+    ctx.lineWidth = 2 * px;
+    ctx.fillRect(y.x0, y.y0, y.x1 - y.x0, y.y1 - y.y0);
+    ctx.strokeRect(y.x0, y.y0, y.x1 - y.x0, y.y1 - y.y0);
+    ctx.fillStyle = '#fff'; ctx.font = `${11 * px}px sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText('役物', (y.x0 + y.x1) / 2, (y.y0 + y.y1) / 2 + 4 * px);
+  });
+
+  // 玉の動きの例
+  for (const t of traces) {
+    ctx.strokeStyle = t.inn ? 'rgba(40,220,60,0.9)' : (onPhoto ? 'rgba(255,255,255,0.35)' : 'rgba(80,80,80,0.25)');
+    ctx.lineWidth = (t.inn ? 2 : 1.2) * px;
+    ctx.beginPath();
+    let pen = false;
+    for (let i = 0; i < t.pts.length; i += 2) {
+      const x = t.pts[i], y = t.pts[i + 1];
+      if (isNaN(x)) { pen = false; continue; }
+      if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // 風車
+  board.windmills.forEach((w, i) => {
+    ctx.strokeStyle = sel && sel.kind === 'wm' && sel.i === i ? '#fff' : '#f39c12';
+    ctx.fillStyle = 'rgba(243,156,18,0.35)';
+    ctx.lineWidth = 2.5 * px;
+    ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    for (let k = 0; k < 4; k++) {
+      const t = k * Math.PI / 2 + Math.PI / 4;
+      ctx.moveTo(w.x, w.y); ctx.lineTo(w.x + Math.cos(t) * w.r, w.y + Math.sin(t) * w.r);
+    }
+    ctx.stroke();
+  });
+
+  // ヘソ
+  if (h) {
+    ctx.fillStyle = h.gap >= BALL_R * 2 ? 'rgba(230,60,45,0.35)' : 'rgba(120,120,120,0.4)';
+    ctx.fillRect(h.x1, h.y, h.x2 - h.x1, 8);
+    ctx.fillStyle = onPhoto ? '#ffdddd' : '#7a1d16';
+    ctx.font = `${12 * px}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`ヘソ ${h.gap.toFixed(1)}mm`, (h.x1 + h.x2) / 2, h.y + 8 + 13 * px);
+  }
+
+  // 釘
+  board.nails.forEach((n, i) => {
+    const isSel = sel && sel.kind === 'nail' && sel.i === i;
+    if (onPhoto) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, 2.6, 0, Math.PI * 2);
+      ctx.strokeStyle = n.heso ? '#ff3030' : 'rgba(32,200,240,0.95)';
+      ctx.lineWidth = 1.6 * px; ctx.stroke();
+      if (n.heso) { ctx.fillStyle = 'rgba(255,40,40,0.5)'; ctx.fill(); }
+    } else {
+      ctx.beginPath(); ctx.arc(n.x, n.y, Math.max(1.5, 3 * px), 0, Math.PI * 2);
+      ctx.fillStyle = n.heso ? '#d22' : '#555'; ctx.fill();
+    }
+    if (isSel) {
+      ctx.strokeStyle = '#1e7be0'; ctx.lineWidth = 2 * px;
+      ctx.beginPath(); ctx.arc(n.x, n.y, 5, 0, Math.PI * 2); ctx.stroke();
+    }
+  });
+
+  // 見落とし候補
+  if (onPhoto && board.missing) {
+    // 写真でも確かめられた候補は濃く、並び方だけから考えた候補は薄く表示する
+    ctx.setLineDash([3 * px, 2 * px]);
+    ctx.lineWidth = 2 * px;
+    ctx.font = `bold ${11 * px}px sans-serif`; ctx.textAlign = 'center';
+    for (const p of board.missing) {
+      const c = p.ok ? '#ffa020' : 'rgba(255,190,90,0.6)';
+      ctx.strokeStyle = c; ctx.fillStyle = c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillText('?', p.x, p.y - 6);
+    }
+    ctx.setLineDash([]);
+  }
+
+  // 試した落下位置と、狙い目
+  if (lastPats) {
+    ctx.fillStyle = 'rgba(230,40,40,0.6)';
+    lastPats.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill(); });
+  }
+  if (lastAim) {
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 * px;
+    ctx.beginPath(); ctx.arc(lastAim.x, lastAim.y, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#e00'; ctx.lineWidth = 3 * px;
+    ctx.beginPath(); ctx.arc(lastAim.x, lastAim.y, 9, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // 作りかけの役物
+  if (drag && drag.kind === 'newYaku') {
+    const r = drag.rect;
+    ctx.strokeStyle = '#3d7be0'; ctx.setLineDash([4 * px, 3 * px]); ctx.lineWidth = 2 * px;
+    ctx.strokeRect(Math.min(r.x0, r.x1), Math.min(r.y0, r.y1), Math.abs(r.x1 - r.x0), Math.abs(r.y1 - r.y0));
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = onPhoto ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.45)'; ctx.lineWidth = px;
+  ctx.beginPath(); ctx.arc(10, board.h - 10, BALL_R, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = onPhoto ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.55)'; ctx.textAlign = 'left';
+  ctx.font = `${11 * px}px sans-serif`;
+  ctx.fillText(onPhoto ? '玉 11mm' : '玉 11mm / マス目 5cm', 18, board.h - 6);
+
+  const okMiss = board.missing ? board.missing.filter(m => m.ok).length : 0;
+  $('missAllBtn').textContent = onPhoto
+    ? `写真で確かめた見落とし候補を追加(${okMiss}件)`
+    : '見落とし候補(写真がある時だけ)';
+  $('missAllBtn').disabled = !onPhoto || !okMiss;
+  $('stageBtn').textContent = `ステージ: ${board.stage.on ? 'あり' : 'なし'}`;
+  const ws = sel && sel.kind === 'wm' ? board.windmills[sel.i] : null;
+  $('wmSizeRow').classList.toggle('hidden', !ws);
+  if (ws) { $('wmSize').value = ws.r; $('wmSizeVal').textContent = `直径${Math.round(ws.r * 2)}mm`; }
+}
+
+// ヘソ釘2本の情報(どちらの画面の釘にも使う)
+function hesoInfo(list) {
+  const hs = list.filter(n => n.heso);
+  if (hs.length !== 2) return null;
+  const [a, b] = hs[0].x < hs[1].x ? hs : [hs[1], hs[0]];
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  return { a, b, x1: a.x, x2: b.x, y: (a.y + b.y) / 2, dist, gap: dist - NAIL_R * 2 };
+}
+
+function toggleHeso(list, i) {
+  const count = list.filter(n => n.heso).length;
+  if (list[i].heso) list[i].heso = false;
+  else if (count >= 2) flashHint('ヘソ釘はすでに2本あります。先にどちらかの赤い釘をタップして外してください。');
+  else list[i].heso = true;
+}
+
+/* ----- 読み取り確認の画面での操作 ----- */
+function toMM(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+}
+// タップした所に何があるか(優先順: 壁の点 → ワープ → 見落とし候補 → 釘 → 風車 → 役物)
+function simHit(p) {
+  const tol = Math.max(3, 16 / scale);
+  const near = (x, y, t) => Math.hypot(x - p.x, y - p.y) < t;
+  if (board.frame && screen === 'sim') {
+    if (board.stage.on) { const w = warpPos(); if (near(w.x, w.y, tol * 1.2)) return { kind: 'warp' }; }
+    for (const [k, x, y] of frameHandles()) if (near(x, y, tol * 1.2)) return { kind: 'frame', h: k };
+  }
+  if (board.missing) {
+    const i = board.missing.findIndex(m => near(m.x, m.y, tol));
+    if (i >= 0) return { kind: 'miss', i };
+  }
+  let best = -1, bd = tol;
+  board.nails.forEach((n, i) => { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd) { bd = d; best = i; } });
+  if (best >= 0) return { kind: 'nail', i: best };
+  const wi = board.windmills.findIndex(w => near(w.x, w.y, w.r + tol * 0.4));
+  if (wi >= 0) return { kind: 'wm', i: wi };
+  const yi = board.yakus.findIndex(y => p.x >= y.x0 && p.x <= y.x1 && p.y >= y.y0 && p.y <= y.y1);
+  if (yi >= 0) return { kind: 'yaku', i: yi };
+  return null;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (running) return;
+  const p = toMM(e);
+  const hit = simHit(p);
+  const B = board;
+  let structural = false;   // 釘などが変わったか
+  drag = null;
+
+  if (hit && hit.kind === 'miss' && mode !== 'delete') {
+    const m = B.missing[hit.i];
+    B.nails.push({ x: m.x, y: m.y, heso: false });
+    sel = { kind: 'nail', i: B.nails.length - 1 };
+    structural = true;
+  } else if (mode === 'move') {
+    sel = hit && ['nail', 'wm', 'yaku'].includes(hit.kind) ? hit : null;
+    if (hit) drag = { ...hit, sx: p.x, sy: p.y, orig: hit.kind === 'yaku' ? { ...B.yakus[hit.i] } : null };
+  } else if (mode === 'add') {
+    if (hit && hit.kind === 'nail') { sel = hit; drag = { ...hit }; }
+    else { B.nails.push({ x: p.x, y: p.y, heso: false }); sel = { kind: 'nail', i: B.nails.length - 1 }; drag = { ...sel }; structural = true; }
+  } else if (mode === 'delete') {
+    if (hit && hit.kind === 'nail') { B.nails.splice(hit.i, 1); structural = true; }
+    else if (hit && hit.kind === 'wm') { B.windmills.splice(hit.i, 1); structural = true; }
+    else if (hit && hit.kind === 'yaku') { B.yakus.splice(hit.i, 1); structural = true; }
+    sel = null;
+  } else if (mode === 'heso') {
+    if (hit && hit.kind === 'nail') { toggleHeso(B.nails, hit.i); sel = hit; structural = true; }
+  } else if (mode === 'wm') {
+    if (hit && hit.kind === 'wm') { sel = hit; drag = { ...hit }; }
+    else { B.windmills.push({ x: p.x, y: p.y, r: WM_R }); sel = { kind: 'wm', i: B.windmills.length - 1 }; drag = { ...sel }; structural = true; }
+  } else if (mode === 'yaku') {
+    if (hit && hit.kind === 'yaku') { sel = hit; drag = { ...hit, sx: p.x, sy: p.y, orig: { ...B.yakus[hit.i] } }; }
+    else drag = { kind: 'newYaku', rect: { x0: p.x, y0: p.y, x1: p.x, y1: p.y } };
+  }
+  if (drag) canvas.setPointerCapture(e.pointerId);
+  if (structural) boardChanged(); else draw();
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = toMM(e);
+  const B = board;
+  p.x = clamp(p.x, 0, B.w); p.y = clamp(p.y, 0, B.h);
+  if (drag.kind === 'nail') { B.nails[drag.i].x = p.x; B.nails[drag.i].y = p.y; }
+  else if (drag.kind === 'wm') { B.windmills[drag.i].x = p.x; B.windmills[drag.i].y = p.y; }
+  else if (drag.kind === 'yaku') {
+    const o = drag.orig, dx = p.x - drag.sx, dy = p.y - drag.sy;
+    Object.assign(B.yakus[drag.i], { x0: o.x0 + dx, x1: o.x1 + dx, y0: o.y0 + dy, y1: o.y1 + dy });
+  } else if (drag.kind === 'newYaku') { drag.rect.x1 = p.x; drag.rect.y1 = p.y; draw(); return; }
+  else if (drag.kind === 'frame') {
+    const f = B.frame;
+    let L = f.cx - f.a, R = f.cx + f.a, T = f.cy - f.b, D = f.cy + f.b;
+    if (drag.h === 'L') L = Math.min(p.x, R - 30);
+    if (drag.h === 'R') R = Math.max(p.x, L + 30);
+    if (drag.h === 'T') T = Math.min(p.y, D - 30);
+    if (drag.h === 'B') D = Math.max(p.y, T + 30);
+    B.frame = { cx: (L + R) / 2, cy: (T + D) / 2, a: (R - L) / 2, b: (D - T) / 2 };
+    B.frameMode = 'manual';
+  } else if (drag.kind === 'warp') {
+    const f = B.frame;
+    B.stage.angle = Math.atan2((p.y - f.cy) / f.b, (p.x - f.cx) / f.a);
+  }
+  drag.moved = true;
+  markStale();
+  draw();
+});
+
+function simUp() {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (d.kind === 'newYaku') {
+    const r = d.rect;
+    let x0 = Math.min(r.x0, r.x1), x1 = Math.max(r.x0, r.x1), y0 = Math.min(r.y0, r.y1), y1 = Math.max(r.y0, r.y1);
+    if (x1 - x0 < 6 || y1 - y0 < 4) { x0 = r.x0 - 15; x1 = r.x0 + 15; y0 = r.y0 - 7; y1 = r.y0 + 7; }
+    board.yakus.push({ x0, y0, x1, y1 });
+    sel = { kind: 'yaku', i: board.yakus.length - 1 };
+    boardChanged();
+    return;
+  }
+  if (d.moved) boardChanged(); else draw();
+}
+canvas.addEventListener('pointerup', simUp);
+canvas.addEventListener('pointercancel', simUp);
+
+$('wmSize').addEventListener('input', () => {
+  if (!sel || sel.kind !== 'wm') return;
+  board.windmills[sel.i].r = +$('wmSize').value;
+  markStale(); draw();
+});
+$('wmSize').addEventListener('change', () => boardChanged());
+$('missAllBtn').addEventListener('click', () => {
+  const okList = board.missing ? board.missing.filter(m => m.ok) : [];
+  if (!okList.length) return;
+  okList.forEach(m => board.nails.push({ x: m.x, y: m.y, heso: false }));
+  flashHint(`${okList.length}本の釘を追加しました。薄い色の候補は、写真を見て釘があればタップして追加してください。`);
+  boardChanged();
+});
+$('stageBtn').addEventListener('click', () => { board.stage.on = !board.stage.on; boardChanged(); });
+$('frameAutoBtn').addEventListener('click', () => { board.frameMode = 'auto'; board.frame = null; board.frameTried = false; boardChanged(); });
+$('frameNoneBtn').addEventListener('click', () => { board.frameMode = 'none'; board.frame = null; boardChanged(); });
+
+// 盤面が変わった時: 前の結果を「古い」表示にする
+function markStale() {
+  traces = []; lastAim = null; lastPats = null;
+  photo.aim = null;
+  const r = $('result');
+  if (r.style.display === 'block') r.classList.add('stale');
+}
+function boardChanged() {
+  markStale();
+  if (board.frameMode === 'auto') { board.frame = null; board.frameTried = false; }
+  board.missing = null;
+  syncPhotoFromBoard();
+  draw();
+  save();
+}
+
+/* =====================================================================
+   盤面の形を調べる
+   ===================================================================== */
+function nailBounds(nails) {
+  const xs = nails.map(n => n.x).sort((a, b) => a - b);
+  const ys = nails.map(n => n.y).sort((a, b) => a - b);
+  const q = (arr, f) => arr[clamp(Math.round(f * (arr.length - 1)), 0, arr.length - 1)];
+  return { minX: q(xs, 0.02), maxX: q(xs, 0.98), minY: q(ys, 0.02), maxY: q(ys, 0.98) };
+}
+
+// 盤面の真ん中の、釘がない大きな所(液晶・枠)を探して、玉が通れない壁(だ円)にする
+function computeFrame(b, h) {
+  const CS = 10, gw = Math.ceil(b.w / CS), gh = Math.ceil(b.h / CS);
+  const bd = nailBounds(b.nails);
+  const limitY = h.y - 20;
+  const empty = new Uint8Array(gw * gh);
+  for (let gy = 0; gy < gh; gy++) {
+    for (let gx = 0; gx < gw; gx++) {
+      const x = (gx + 0.5) * CS, y = (gy + 0.5) * CS;
+      if (y > limitY || y < bd.minY || x < bd.minX || x > bd.maxX) continue;
+      let ok = true;
+      for (const n of b.nails) {
+        if ((n.x - x) ** 2 + (n.y - y) ** 2 < 625) { ok = false; break; }
+      }
+      if (ok) empty[gy * gw + gx] = 1;
+    }
+  }
+  const seen = new Uint8Array(gw * gh);
+  let best = null;
+  for (let i = 0; i < empty.length; i++) {
+    if (!empty[i] || seen[i]) continue;
+    const st = [i]; seen[i] = 1;
+    let cnt = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, sx = 0;
+    while (st.length) {
+      const j = st.pop(), gx = j % gw, gy = (j / gw) | 0;
+      cnt++; sx += gx;
+      x0 = Math.min(x0, gx); x1 = Math.max(x1, gx); y0 = Math.min(y0, gy); y1 = Math.max(y1, gy);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = gx + dx, ny = gy + dy;
+        if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+        const k = ny * gw + nx;
+        if (empty[k] && !seen[k]) { seen[k] = 1; st.push(k); }
+      }
+    }
+    const cx = (sx / cnt + 0.5) * CS;
+    const mid = (cx - bd.minX) / (bd.maxX - bd.minX);
+    if (cnt >= 30 && mid > 0.2 && mid < 0.8 && (!best || cnt > best.cnt)) best = { cnt, x0, x1, y0, y1 };
+  }
+  if (!best) return null;
+  const top = best.y0 * CS - 5, bottom = Math.min((best.y1 + 1) * CS + 5, h.y - 15);
+  const left = best.x0 * CS - 5, right = (best.x1 + 1) * CS + 5;
+  if (bottom - top < 40 || right - left < 40) return null;
+  const f = { cx: (left + right) / 2, cy: (top + bottom) / 2, a: (right - left) / 2, b: (bottom - top) / 2 };
+  // 壁と釘の間を玉が通れるように(玉1個ぶん+余裕)、ぶつかる釘がなくなるまで小さくする
+  const gap = BALL_R * 2 + NAIL_R + 2;
+  for (let s = 1; s > 0.3; s -= 0.03) {
+    const A = f.a * s + gap, B = f.b * s + gap;
+    const hit = b.nails.some(n => ((n.x - f.cx) / A) ** 2 + ((n.y - f.cy) / B) ** 2 < 1);
+    if (!hit) {
+      if (f.a * s < 20 || f.b * s < 20) return null;
+      return { cx: f.cx, cy: f.cy, a: f.a * s, b: f.b * s };
+    }
+  }
+  return null;
+}
+
+// 見落とした釘の候補を探す。
+// 釘が規則的に並んでいる所(A→B→□→D のように、Bの先の1本分だけ空いて、さらに先に釘がある所)を探し、
+// 写真のその場所に、釘の頭らしい明るい点があるかも確かめる。
+function findMissingNails(b) {
+  if (!photoBacked() || !photo.gray || !photo.headPx) return [];
+  const N = b.nails, CSZ = 10;
+  const grid = new Map();
+  const key = (x, y) => Math.floor(x / CSZ) + ',' + Math.floor(y / CSZ);
+  N.forEach(n => { const k = key(n.x, n.y); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(n); });
+  const nearAny = (x, y, r) => {
+    const cx = Math.floor(x / CSZ), cy = Math.floor(y / CSZ), rc = Math.ceil(r / CSZ);
+    for (let gy = cy - rc; gy <= cy + rc; gy++)
+      for (let gx = cx - rc; gx <= cx + rc; gx++) {
+        const arr = grid.get(gx + ',' + gy);
+        if (arr && arr.some(n => Math.hypot(n.x - x, n.y - y) < r)) return true;
+      }
+    return false;
+  };
+  const f = b.frame;
+  const inFrame = (x, y) => f && ((x - f.cx) / (f.a + 4)) ** 2 + ((y - f.cy) / (f.b + 4)) ** 2 < 1;
+  const raw = [];    // {x, y, inner: 列の途中の空き(true) / 列の端の先(false)}
+  const addRaw = (x, y, inner) => {
+    if (x < 0 || y < 0 || x > b.w || y > b.h || inFrame(x, y)) return;
+    const e = raw.find(r => Math.hypot(r.x - x, r.y - y) < 4);
+    if (e) { e.inner = e.inner || inner; return; }
+    raw.push({ x, y, inner });
+  };
+  for (const a of N) {
+    const cx = Math.floor(a.x / CSZ), cy = Math.floor(a.y / CSZ);
+    for (let gy = cy - 3; gy <= cy + 3; gy++)
+      for (let gx = cx - 3; gx <= cx + 3; gx++) {
+        const arr = grid.get(gx + ',' + gy);
+        if (!arr) continue;
+        for (const c of arr) {
+          const vx = c.x - a.x, vy = c.y - a.y, d = Math.hypot(vx, vy);
+          if (d < 7 || d > 26) continue;
+          if (nearAny(c.x + vx, c.y + vy, d * 0.45)) continue;        // 次の位置にもう釘がある
+          // 列の途中の空き: 1〜2本先が空いていて、その先にまた釘がある
+          let inner = false;
+          for (let m = 2; m <= 3 && !inner; m++) {
+            if (nearAny(c.x + m * vx, c.y + m * vy, d * 0.25)) {
+              for (let j = 1; j < m; j++) addRaw(c.x + j * vx, c.y + j * vy, true);
+              inner = true;
+            } else if (nearAny(c.x + m * vx, c.y + m * vy, d * 0.45)) break;
+          }
+          // 列の端の先(写真で釘の頭らしい点が確かめられた時だけ候補にする)
+          if (!inner) addRaw(c.x + vx, c.y + vy, false);
+        }
+      }
+  }
+  // 写真で確かめる(すでに見つかった釘と同じくらい、周りより明るい点があれば ok=true)
+  const m = b.map, hr = photo.headPx / 2, out = [];
+  const typ = typicalContrast(b);
+  for (const r of raw) {
+    const q = boardToPhoto(m, r.x, r.y);
+    const qx = Math.round(q.x), qy = Math.round(q.y);
+    if (qx < 4 || qy < 4 || qx >= photo.w - 4 || qy >= photo.h - 4) continue;
+    let mx = qx, my = qy, mv = -1;
+    for (let yy = qy - 3; yy <= qy + 3; yy++)
+      for (let xx = qx - 3; xx <= qx + 3; xx++) {
+        const v = photo.gray[yy * photo.w + xx];
+        if (v > mv) { mv = v; mx = xx; my = yy; }
+      }
+    const rr = measureRadius(photo.gray, photo.w, photo.h, mx, my, Math.max(1, Math.round(hr * 0.8)));
+    const lc = localContrast(photo.gray, photo.w, photo.h, mx, my, hr);
+    const ok = !!rr && rr > hr * 0.7 && rr < hr * 1.4 && lc >= typ * MISS.ok;
+    if (!ok && (!r.inner || lc < typ * MISS.faint)) continue;
+    const p = ok ? photoToBoardPoint(m, mx, my) : { x: r.x, y: r.y };
+    if (nearAny(p.x, p.y, 4)) continue;
+    if (out.some(o => Math.hypot(o.x - p.x, o.y - p.y) < 4)) continue;
+    out.push({ x: p.x, y: p.y, ok });
+  }
+  return out;
+}
+
+// 点の真ん中が、周りの輪の部分よりどれだけ明るいか
+// ok: 写真で確かめられたとする明るさの差(見つかった釘の何割か) / faint: 薄い候補として出す最低の明るさの差
+const MISS = { ok: 0.5, faint: 0.2 };
+function localContrast(gray, w, h, x0, y0, hr) {
+  let ci = 0, cn = 0, oi = 0, on = 0;
+  const R = Math.ceil(hr * 2.6);
+  for (let dy = -R; dy <= R; dy++) {
+    for (let dx = -R; dx <= R; dx++) {
+      const x = x0 + dx, y = y0 + dy;
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const d = Math.hypot(dx, dy), v = gray[y * w + x];
+      if (d <= hr * 0.6) { ci += v; cn++; }
+      else if (d >= hr * 1.6 && d <= hr * 2.6) { oi += v; on++; }
+    }
+  }
+  return cn && on ? ci / cn - oi / on : 0;
+}
+// すでに見つかった釘の、明るさの差の真ん中の値
+function typicalContrast(b) {
+  const hr = photo.headPx / 2, vals = [];
+  const step = Math.max(1, Math.floor(b.nails.length / 60));
+  for (let i = 0; i < b.nails.length; i += step) {
+    const q = boardToPhoto(b.map, b.nails[i].x, b.nails[i].y);
+    vals.push(localContrast(photo.gray, photo.w, photo.h, Math.round(q.x), Math.round(q.y), hr));
+  }
+  vals.sort((a, c) => a - c);
+  return vals.length ? vals[vals.length >> 1] : 30;
+}
+
+function dropPatterns(b) {
+  const bd = nailBounds(b.nails);
+  const y = Math.max(BALL_R + 3, bd.minY - 15);
+  if (LAUNCH.side === 'left') {
+    return LEFT_DROPS.map((d, i) => ({ i, x: bd.minX + d.f * (bd.maxX - bd.minX), y, strength: d.strength }));
+  }
+  return [];
+}
+
+// 狙い目を、近くの釘を目印にして言葉で説明する
+function describeAim(b, p) {
+  const bd = nailBounds(b.nails);
+  const topRow = b.nails.filter(n => n.y <= bd.minY + 6).sort((a, c) => a.x - c.x);
+  const fromLeft = Math.round((p.x - bd.minX) / 10);
+  let s;
+  const left = topRow.filter(n => n.x < p.x);
+  if (topRow.length >= 3 && left.length > 0) {
+    const k = left.length, gapMm = p.x - left[left.length - 1].x;
+    s = `一番上の列の釘の、左から${k}本目の${gapMm < 12 ? 'すぐ右側' : '右側'}に落とす`;
+  } else if (topRow.length >= 3) {
+    s = '一番上の列の、いちばん左の釘より左側に落とす';
+  } else {
+    s = '盤面の左上に落とす';
+  }
+  return `${s}(釘のある範囲の左端から 約${fromLeft}cm)`;
+}
+
+// ヘソに入った玉が、風車のどちら側を通ったかを調べる
+function windmillRoute(b, tr) {
+  const inn = tr.filter(t => t.inn);
+  if (!b.windmills.length || inn.length < 3) return '';
+  const msgs = [];
+  b.windmills.forEach((w, wi) => {
+    let L = 0, R = 0;
+    for (const t of inn) {
+      for (let i = 2; i < t.pts.length; i += 2) {
+        const y0 = t.pts[i - 1], y1 = t.pts[i + 1];
+        if (isNaN(y0) || isNaN(y1)) continue;
+        if (y0 < w.y && y1 >= w.y && Math.abs(t.pts[i] - w.x) < w.r + 25) { if (t.pts[i] < w.x) L++; else R++; break; }
+      }
+    }
+    if (L + R >= 3) {
+      const side = L >= R * 2 ? '左側' : R >= L * 2 ? '右側' : null;
+      if (side) msgs.push(`ヘソに入る玉の多くは、${b.windmills.length > 1 ? `${wi + 1}つ目の` : ''}風車の${side}を通ります`);
+    }
+  });
+  return msgs.join('。');
+}
+
+/* =====================================================================
+   玉の動きの計算
+   ===================================================================== */
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+const CS = 12, OFF = 20;
+function buildWorld(b, h, frame) {
+  const GW = Math.ceil((b.w + OFF * 2) / CS) + 1;
+  const GH = Math.ceil((b.h + OFF * 2) / CS) + 1;
+  const cells = Array.from({ length: GW * GH }, () => []);
+  const nx = new Float64Array(b.nails.length), ny = new Float64Array(b.nails.length);
+  b.nails.forEach((n, i) => {
+    nx[i] = n.x; ny[i] = n.y;
+    const cx = clamp(Math.floor((n.x + OFF) / CS), 0, GW - 1);
+    const cy = clamp(Math.floor((n.y + OFF) / CS), 0, GH - 1);
+    cells[cy * GW + cx].push(i);
+  });
+  const bd = nailBounds(b.nails);
+  const F = frame && { cx: frame.cx, cy: frame.cy, a: frame.a + BALL_R, b: frame.b + BALL_R };
+  let stage = null;
+  if (F && b.stage.on) {
+    const sy = F.cy + F.b + 1;
+    if (sy < h.y - 12) {
+      stage = { angle: b.stage.angle, tol: STAGE.entryMm / ((frame.a + frame.b) / 2), sx: (h.x1 + h.x2) / 2, sy };
+    }
+  }
+  return {
+    GW, GH, cells, nx, ny, hx1: h.x1, hx2: h.x2, hy: h.y, hcx: (h.x1 + h.x2) / 2, near: false,
+    wallL: bd.minX - 10, wallR: bd.maxX + 10,
+    frame: F, stage,
+    wms: b.windmills.map(w => ({ x: w.x, y: w.y, R: w.r + BALL_R })),
+    yakus: b.yakus.map(y => ({ ...y }))
+  };
+}
+
+// 玉が丸い物や平らな面に当たった時の跳ね返り(ux, uy は面から外向きの向き)
+function bounce(v, ux, uy, E, MU, kick) {
+  const vn = v.x * ux + v.y * uy;
+  if (vn >= 0) return;
+  const tx = -uy, ty = ux;
+  const vt = v.x * tx + v.y * ty;
+  const jn = -(1 + E) * vn;
+  const jt = Math.min(Math.abs(vt), MU * jn) * Math.sign(vt);
+  const jr = kick ? (Math.random() - 0.5) * 2 * kick * jn : 0;
+  v.x += jn * ux - jt * tx + jr * tx;
+  v.y += jn * uy - jt * ty + jr * ty;
+}
+
+// 1球を落とす。ヘソに直接入ったら1、ステージ経由で入ったら2、入らなければ0
+function simBall(W, drop, rec) {
+  const { GW, GH, cells, nx, ny, hx1, hx2, hy, wallL, wallR, frame, stage, wms, yakus } = W;
+  const E = PHYS.E, MU = PHYS.MU, JIT = PHYS.JIT;
+  let x = drop.x + gauss() * SPREAD, y = drop.y;
+  const v = { x: 150 + gauss() * 100, y: 50 + Math.random() * 100 };
+  let lastX = x, lastY = y, via = false;
+  W.near = false;   // ヘソのすぐ上まで来たか(釘の評価に使う)
+  const hcx = W.hcx;
+  for (let s = 0; s < MAX_STEPS; s++) {
+    v.y += G * DT;
+    const py = y;
+    x += v.x * DT; y += v.y * DT;
+    if (y > hy + 15) return 0;
+
+    // 外側の壁(レールのかわり)
+    if (x < wallL + BALL_R) { x = wallL + BALL_R; if (v.x < 0) v.x = -v.x * E; }
+    else if (x > wallR - BALL_R) { x = wallR - BALL_R; if (v.x > 0) v.x = -v.x * E; }
+
+    // 真ん中の壁(液晶・枠)。ワープ入口に当たったら、一部はステージへ
+    if (frame) {
+      const dx = x - frame.cx, dy = y - frame.cy;
+      const q = (dx * dx) / (frame.a * frame.a) + (dy * dy) / (frame.b * frame.b);
+      if (q < 1 && q > 1e-9) {
+        if (stage && !via) {
+          let da = Math.abs(Math.atan2(dy / frame.b, dx / frame.a) - stage.angle);
+          if (da > Math.PI) da = 2 * Math.PI - da;
+          if (da < stage.tol && Math.random() < STAGE.prob) {
+            via = true;
+            x = stage.sx + gauss() * STAGE.spread; y = stage.sy;
+            v.x = gauss() * 60; v.y = 0;
+            lastX = x; lastY = y;
+            if (rec) rec.push(NaN, NaN);
+            continue;
+          }
+        }
+        const k = 1 / Math.sqrt(q);
+        x = frame.cx + dx * k; y = frame.cy + dy * k;
+        let ux = dx / (frame.a * frame.a), uy = dy / (frame.b * frame.b);
+        const ul = Math.hypot(ux, uy); ux /= ul; uy /= ul;
+        bounce(v, ux, uy, E, MU, 0);
+      }
+    }
+
+    // 風車(当たると、回る羽根で左右にはじかれる)
+    for (let i = 0; i < wms.length; i++) {
+      const w = wms[i], dx = x - w.x, dy = y - w.y, d2 = dx * dx + dy * dy;
+      if (d2 < w.R * w.R && d2 > 1e-9) {
+        const d = Math.sqrt(d2), ux = dx / d, uy = dy / d;
+        x = w.x + ux * w.R; y = w.y + uy * w.R;
+        bounce(v, ux, uy, WM_E, MU, WM_KICK);
+      }
+    }
+
+    // 役物(四角い壁)
+    for (let i = 0; i < yakus.length; i++) {
+      const r = yakus[i];
+      if (x < r.x0 - BALL_R || x > r.x1 + BALL_R || y < r.y0 - BALL_R || y > r.y1 + BALL_R) continue;
+      const qx = clamp(x, r.x0, r.x1), qy = clamp(y, r.y0, r.y1);
+      let dx = x - qx, dy = y - qy, d = Math.hypot(dx, dy), ux, uy;
+      if (d < 1e-9) {   // 玉の中心が四角の中に入った: 一番近い辺から外へ出す
+        const m = Math.min(x - r.x0, r.x1 - x, y - r.y0, r.y1 - y);
+        if (m === y - r.y0) { ux = 0; uy = -1; y = r.y0 - BALL_R; }
+        else if (m === r.y1 - y) { ux = 0; uy = 1; y = r.y1 + BALL_R; }
+        else if (m === x - r.x0) { ux = -1; uy = 0; x = r.x0 - BALL_R; }
+        else { ux = 1; uy = 0; x = r.x1 + BALL_R; }
+      } else if (d < BALL_R) {
+        ux = dx / d; uy = dy / d;
+        x = qx + ux * BALL_R; y = qy + uy * BALL_R;
+      } else continue;
+      bounce(v, ux, uy, E, MU, 0);
+    }
+
+    // 釘
+    const cx = ((x + OFF) / CS) | 0, cy = ((y + OFF) / CS) | 0;
+    for (let gy = cy - 1; gy <= cy + 1; gy++) {
+      if (gy < 0 || gy >= GH) continue;
+      for (let gx = cx - 1; gx <= cx + 1; gx++) {
+        if (gx < 0 || gx >= GW) continue;
+        const cell = cells[gy * GW + gx];
+        for (let c = 0; c < cell.length; c++) {
+          const k = cell[c];
+          const dx = x - nx[k], dy = y - ny[k], d2 = dx * dx + dy * dy;
+          if (d2 < RR2 && d2 > 1e-9) {
+            const d = Math.sqrt(d2), ux = dx / d, uy = dy / d;
+            x = nx[k] + ux * RR; y = ny[k] + uy * RR;
+            bounce(v, ux, uy, E, MU, JIT);   // 釘の頭の形のばらつきや玉の回転による小さなぶれ
+          }
+        }
+      }
+    }
+
+    if (py < hy && y >= hy && x > hx1 && x < hx2) { if (rec) rec.push(x, y); W.near = true; return via ? 2 : 1; }
+    if (y > hy - NEAR_ZONE.dy && y < hy && x > hcx - NEAR_ZONE.dx && x < hcx + NEAR_ZONE.dx) W.near = true;
+
+    // 釘の間で止まった玉は、後ろから来る玉に押される扱いにする
+    if (s % 400 === 399) {
+      if (Math.abs(x - lastX) + Math.abs(y - lastY) < 1.5) {
+        v.x += (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 200); v.y -= 50 + Math.random() * 100;
+      }
+      lastX = x; lastY = y;
+    }
+    if (rec && s % 8 === 0) rec.push(x, y);
+  }
+  return 0;
+}
+
+function wilson(k, n, z = 1.645) {
+  if (n === 0) return [0, 0];
+  const p = k / n, z2 = z * z;
+  const c = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const w = (z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+  return [Math.max(0, c - w), Math.min(1, c + w)];
+}
+
+function setRunning(on) {
+  running = on;
+  ['runBtn', 'photoRunBtn'].forEach(id => { $(id).disabled = on; });
+  $('runBtn').textContent = on ? '計算中…' : 'この内容で計算する';
+  $('photoRunBtn').textContent = on ? '計算中…' : '盤面全体で計算する';
+  $('bar').style.display = on ? 'block' : 'none';
+}
+
+// 計算: ①落下位置の候補を順番に試す → ②一番よい位置で、改めて多めに計算して回転数を出す
+function run(onDone) {
+  const b = board;
+  const h = hesoInfo(b.nails);
+  if (!h) { showMessage('ヘソ周りが読み取れていません。「ヘソ釘」ボタンを押して、ヘソの左右の釘を2本選んでください。ヘソ周りが写っていない場合は、撮り直してください。'); return; }
+  if (h.gap < BALL_R * 2) {
+    showMessage(`ヘソ釘の間(${h.gap.toFixed(1)}mm)が玉の大きさ(11mm)より狭いため、玉が入りません。ヘソ釘の位置を確認してください。`);
+    return;
+  }
+  if (b.nails.length < 30) {
+    showMessage(`釘が${b.nails.length}本しかないため、盤面全体の計算ができません。盤面全体が写った写真で試すか、釘を追加してください。`);
+    return;
+  }
+
+  setRunning(true);
+  traces = [];
+  ensureFrame();
+  const W = buildWorld(b, h, b.frame);
+  const pats = dropPatterns(b);
+  const P = pats.length;
+  const hits = new Array(P).fill(0), tries = new Array(P).fill(0);
+  const HALF = TIME_BUDGET_MS / 2, MIN1 = 150, MIN2 = 500, MAX1 = 3000, MAX2 = 20000;
+  let phase = 0, rr = 0, best = -1, k2 = 0, k2s = 0, d2 = 0, t1 = 0, nearN = 0;
+  const t0 = performance.now();
+  const bar = $('bar').firstElementChild;
+
+  function step() {
+    const tEnd = performance.now() + 30;
+    let done = false;
+    while (performance.now() < tEnd) {
+      if (phase === 0) {
+        const r = simBall(W, pats[rr], null);
+        if (r) hits[rr]++;
+        tries[rr]++;
+        rr = (rr + 1) % P;
+        const minT = Math.min(...tries);
+        if (rr === 0 && ((performance.now() - t0 >= HALF && minT >= MIN1) || minT >= MAX1)) {
+          phase = 1;
+          t1 = performance.now();
+          best = 0;
+          for (let i = 1; i < P; i++) if (hits[i] / tries[i] > hits[best] / tries[best]) best = i;
+        }
+      } else {
+        const rec = traces.length < 30 ? [] : null;
+        const r = simBall(W, pats[best], rec);
+        if (rec) traces.push({ pts: rec, inn: r > 0 });
+        if (r) k2++;
+        if (r === 2) k2s++;
+        if (W.near) nearN++;
+        d2++;
+        if ((performance.now() - t1 >= HALF && d2 >= MIN2) || d2 >= MAX2) { done = true; break; }
+      }
+    }
+    bar.style.width = Math.min(100, (performance.now() - t0) / TIME_BUDGET_MS * 100) + '%';
+    if (!done) { setTimeout(step, 0); return; }
+    finish();
+  }
+
+  function finish() {
+    setRunning(false);
+    const ms = performance.now() - t0;
+    const rates = pats.map((p, i) => ({ ...p, rate: hits[i] / tries[i] }));
+    lastPats = rates;
+    lastAim = { x: pats[best].x, y: pats[best].y };
+    draw(); drawPhoto();
+
+    const corr = settings.corr;
+    const p = k2 / d2;
+    const [pl, ph] = wilson(k2, d2);
+    const toRot = q => BALLS_PER_1000 * q * corr;
+    let lo = Math.floor(toRot(pl) * 0.93);
+    let hi = Math.ceil(toRot(ph) * 1.07);
+    if (hi <= lo) hi = lo + 1;
+
+    const maxRate = Math.max(...rates.map(x => x.rate), 1e-9);
+    const patHtml = rates.map((x, i) => `
+      <div class="p${i === best ? ' best' : ''}">
+        <span>${i + 1}番目(${x.strength})</span>
+        <span class="b"><i style="width:${x.rate / maxRate * 100}%"></i></span>
+        <span>${(x.rate * 100).toFixed(1)}%</span>
+      </div>`).join('');
+    const prevHtml = prevRange ? `<div class="prev">前回: ${prevRange[0]}〜${prevRange[1]}回転 → 今回: ${lo}〜${hi}回転</div>` : '';
+    prevRange = [lo, hi];
+    lastRange = [lo, hi];
+    lastEval = { lo, hi, gap: h.gap, arrival: nearN / d2, p };
+    commentCache = {};
+    const route = windmillRoute(b, traces);
+    const parts = [];
+    if (b.windmills.length) parts.push(`風車${b.windmills.length}個`);
+    if (W.stage) parts.push('ステージ');
+    if (b.yakus.length) parts.push(`役物${b.yakus.length}個`);
+    if (W.frame) parts.push('液晶・枠の壁');
+
+    const r = $('result');
+    r.className = 'result';
+    r.style.display = 'block';
+    r.innerHTML = `
+      <div class="sub">推定回転数</div>
+      <div class="main"><span id="unitLbl">${unitLabel()}</span> ${lo}〜${hi}回転</div>
+      <div class="sub" id="oneYen">${mstate.lend === 1 ? `1円パチンコの千円あたりでは 約${lo * 4}〜${hi * 4}回転` : ''}</div>
+      ${prevHtml}
+      ${qualityNote()}
+      <div id="evalBox">${evalHtml()}</div>
+      <h3>狙い目</h3>
+      <div class="aim">
+        <b>${describeAim(b, pats[best])}</b><br>
+        ハンドルの強さの目安: <b>${pats[best].strength}</b><br>
+        ${route ? route + '。<br>' : ''}
+        <span class="sub">${photoBacked() ? '写真の上の赤い丸の位置です。' : '「読み取り確認」の画面の赤い丸の位置です。'}</span>
+      </div>
+      <h3>落とす位置ごとの、ヘソに入る割合(左から順に)</h3>
+      <div class="pats">${patHtml}</div>
+      <div class="sub" style="margin-top:8px">
+        ${photoBacked() ? '写真から読み取った内容で計算しました。' : 'お試し用の盤面で計算しました。'}<br>
+        狙い目でのヘソに入る割合: <b>${(p * 100).toFixed(1)}%</b>
+        ${W.stage && k2 ? `(そのうちステージ経由 ${Math.round(k2s / k2 * 100)}%)` : ''} / ヘソの幅: ${h.gap.toFixed(1)}mm<br>
+        計算に入れた物: 釘${b.nails.length}本${parts.length ? '、' + parts.join('、') : ''}<br>
+        計算した玉の数: ${(tries.reduce((a, c) => a + c, 0) + d2).toLocaleString()}球(${(ms / 1000).toFixed(1)}秒) / 補正値: ${corr.toFixed(2)}<br>
+        <b>※風車・ステージ・役物は、大まかな形で計算しています。</b>
+      </div>
+      <div class="caution">計算による推定値です。実際の回転数とは異なります。</div>`;
+    revealResult(lo, hi);
+    if (onDone) onDone();
+  }
+  setTimeout(step, 20);
+}
+
+function showMessage(msg) {
+  const r = $('result');
+  r.className = 'result warn';
+  r.style.display = 'block';
+  r.innerHTML = `<div>${msg}</div>`;
+}
+
+/* =====================================================================
+   写真から釘を見つける(AIではなく、明るさと形を使う方法)
+   ===================================================================== */
+const PROC_MAX = 1400;
+const SCALES = [1, 2, 3, 4, 5, 7, 9, 12, 15];
+const DET = { a: 0.5, b: 20, g: 0.5 };
+
+const photo = {
+  id: 0,
+  img: null, w: 0, h: 0, gray: null,
+  cands: [], headPx: 0,
+  nails: [],
+  view: { s: 1, tx: 0, ty: 0 },
+  selected: -1,
+  autoHeso: false,
+  dirty: false      // 写真の画面で直したが、まだ読み取り確認の盤面に反映していない
+};
+const pcan = $('photo'), pctx = pcan.getContext('2d');
+
+$('fileInput').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => { URL.revokeObjectURL(url); loadPhoto(im); };
+  im.onerror = () => { URL.revokeObjectURL(url); setStatus('写真を読み込めませんでした。別の写真で試してください。', true); };
+  im.src = url;
+  e.target.value = '';
+});
+
+function loadPhoto(src) {
+  const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+  const k = Math.min(1, PROC_MAX / Math.max(sw, sh));
+  const w = Math.round(sw * k), h = Math.round(sh * k);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const cx = c.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(src, 0, 0, w, h);
+  const data = cx.getImageData(0, 0, w, h).data;
+  const gray = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < gray.length; i++, j += 4) {
+    gray[i] = 0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2];
+  }
+  Object.assign(photo, { id: photo.id + 1, img: c, w, h, gray, cands: [], nails: [], selected: -1, headPx: 0, dirty: true, imgQ: null });
+  $('qualityBox').innerHTML = '';
+  $('result').style.display = 'none';
+  photo.aim = null;
+  prevRange = null;
+  $('photoArea').classList.remove('hidden');
+  setStatus('釘を探しています…');
+  resizePhoto(true);
+  setTimeout(() => {
+    const t0 = performance.now();
+    const res = detectNails(gray, w, h);
+    photo.cands = res.cands;
+    photo.headPx = res.headPx;
+    applySensitivity();
+    photo.detectMs = performance.now() - t0;
+    photo.imgQ = imageQuality();
+    updatePhotoStatus();
+  }, 30);
+}
+
+/* =====================================================================
+   写真の品質チェック(明るさ・ピント・反射・角度)と、パチンコ台の盤面かどうかの判定
+   ===================================================================== */
+const QC = {
+  darkWarn: 60, darkNg: 30,       // 写真全体の明るさの平均(0〜255)
+  glareLevel: 245, glareFrac: 0.02, // 真っ白に近い所(16×16ピクセルのかたまり)の割合
+  blurWarn: 3.8,                // 釘のふちのぼやけ幅(ピクセル)。これより広いとピンボケ
+  sizeWarn: 0.20,                 // 釘の頭の大きさの、上下・左右の差(割合)。大きいと斜め
+  tiltWarn: 0.09,                 // 傾き(ラジアン、約5度)
+  minNails: 50,                   // 盤面と判断するのに必要な釘の数
+  nnOk: 0.7,                      // 近くにほかの釘がある釘の割合
+  lineOk: 0.35,                   // 等間隔に並んでいる釘の割合
+  extW: 0.3, extH: 0.25,          // 釘が写真の幅・高さの何割に広がっているか
+  gapMin: 3, gapMax: 12,          // 隣の釘までの距離が、釘の頭の何個分か(盤面では約5〜8個分)
+  spanMin: 50                     // 釘の広がりの幅が、釘の頭の何個分以上か(盤面全体なら100個分以上)
+};
+const RETAKE_GUIDE = [
+  '盤面全体が画面に収まるように撮る',
+  '盤面の正面から、まっすぐ撮る',
+  '照明や液晶の光が、ガラスに映り込まない角度で撮る',
+  '画面の釘の所をタップして、ピントを合わせてから撮る',
+  'ヘソ(真ん中の下の入賞口)の周りが、はっきり写るようにする'
+];
+
+// 釘のふちが何ピクセルでぼやけているか(8方向で調べて真ん中の値)
+function edgeWidth(gray, w, h, x0, y0, hr) {
+  const out = [], STEP = 0.5, maxD = hr * 2.6;
+  for (let a = 0; a < 8; a++) {
+    const t = a / 8 * Math.PI * 2, co = Math.cos(t), si = Math.sin(t);
+    const p = [];
+    for (let d = 0; d <= maxD; d += STEP) p.push(sampleGray(gray, w, h, x0 + co * d, y0 + si * d));
+    if (p.some(v => v < 0)) continue;
+    const nIn = Math.max(1, Math.round(hr * 0.4 / STEP));
+    const inner = p.slice(0, nIn).reduce((s, v) => s + v, 0) / nIn;
+    const outer = p.slice(-3).reduce((s, v) => s + v, 0) / 3;
+    const c = inner - outer;
+    if (c < 12) continue;
+    let ms = 0;
+    for (let i = 1; i < p.length - 1; i++) ms = Math.max(ms, (p[i - 1] - p[i + 1]) / (2 * STEP));
+    if (ms > 0) out.push(c / ms);
+  }
+  if (out.length < 4) return null;
+  out.sort((a, b) => a - b);
+  return out[out.length >> 1];
+}
+
+// 写真そのものの状態(読み込んだ時に1回だけ調べる)
+function imageQuality() {
+  const { gray, w, h } = photo;
+  let sum = 0;
+  for (let i = 0; i < gray.length; i++) sum += gray[i];
+  const mean = sum / gray.length;
+  // 反射: 16×16のかたまりの平均がほぼ真っ白な所の割合
+  const B = 16;
+  let blocks = 0, white = 0;
+  for (let by = 0; by + B <= h; by += B) {
+    for (let bx = 0; bx + B <= w; bx += B) {
+      let s = 0;
+      for (let y = by; y < by + B; y += 2) for (let x = bx; x < bx + B; x += 2) s += gray[y * w + x];
+      blocks++;
+      if (s / (B * B / 4) >= QC.glareLevel) white++;
+    }
+  }
+  const glare = blocks ? white / blocks : 0;
+  // ピントと角度: 強く見つかった釘を最大80本使う
+  const hr = photo.headPx / 2;
+  const sample = photo.cands.slice(0, 80);
+  const ews = [], sizes = [];
+  for (const c of sample) {
+    const e = hr > 0 ? edgeWidth(gray, w, h, c.x, c.y, hr) : null;
+    if (e) ews.push(e);
+    const r = hr > 0 ? measureRadius(gray, w, h, c.x, c.y, Math.max(1, Math.round(hr * 0.8))) : null;
+    if (r) sizes.push({ x: c.x, y: c.y, r });
+  }
+  ews.sort((a, b) => a - b);
+  const blur = ews.length >= 8 ? ews[ews.length >> 1] : null;
+  // 上下・左右で釘の頭の大きさが違えば、斜めから撮っている
+  let skew = 0;
+  if (sizes.length >= 20) {
+    const med = arr => { const s = arr.map(o => o.r).sort((a, b) => a - b); return s[s.length >> 1]; };
+    const xs = sizes.map(o => o.x).sort((a, b) => a - b), ys = sizes.map(o => o.y).sort((a, b) => a - b);
+    const q1x = xs[Math.floor(xs.length / 3)], q2x = xs[Math.floor(xs.length * 2 / 3)];
+    const q1y = ys[Math.floor(ys.length / 3)], q2y = ys[Math.floor(ys.length * 2 / 3)];
+    const ratio = (A, Bb) => (A.length >= 5 && Bb.length >= 5) ? Math.max(med(A), med(Bb)) / Math.min(med(A), med(Bb)) - 1 : 0;
+    skew = Math.max(
+      ratio(sizes.filter(o => o.x <= q1x), sizes.filter(o => o.x >= q2x)),
+      ratio(sizes.filter(o => o.y <= q1y), sizes.filter(o => o.y >= q2y)));
+  }
+  return { mean, glare, blur, skew };
+}
+
+// 今の釘の並びが、パチンコ台の盤面らしいか
+function boardLikeness(nails) {
+  const n = nails.length;
+  const res = { n, nn: 0, line: 0, extW: 0, extH: 0, ok: false, reasons: [] };
+  if (n < 3) { res.reasons.push('釘がほとんど見つかりませんでした'); return res; }
+  const ppm = pxPerMm();
+  const CSZ = 30 * ppm;
+  const grid = new Map();
+  const key = (gx, gy) => gx + ',' + gy;
+  nails.forEach(p => { const k = key(Math.floor(p.x / CSZ), Math.floor(p.y / CSZ)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); });
+  const around = p => {
+    const gx = Math.floor(p.x / CSZ), gy = Math.floor(p.y / CSZ), out = [];
+    for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) { const a = grid.get(key(x, y)); if (a) out.push(...a); }
+    return out;
+  };
+  let nnCount = 0, lineCount = 0;
+  for (const a of nails) {
+    const near = around(a).filter(b => b !== a).map(b => ({ b, d: Math.hypot(b.x - a.x, b.y - a.y) / ppm })).filter(o => o.d >= 5 && o.d <= 30);
+    if (near.length) nnCount++;
+    // 等間隔: a → b → (b の先の同じ間隔の所) にも釘がある
+    let inLine = false;
+    for (const { b } of near) {
+      const cx = 2 * b.x - a.x, cy = 2 * b.y - a.y, tol = Math.hypot(b.x - a.x, b.y - a.y) * 0.15;
+      if (around(b).some(c => c !== a && c !== b && Math.hypot(c.x - cx, c.y - cy) < tol)) { inLine = true; break; }
+    }
+    if (inLine) lineCount++;
+  }
+  const xs = nails.map(p => p.x).sort((a, b) => a - b), ys = nails.map(p => p.y).sort((a, b) => a - b);
+  const q = (arr, f) => arr[Math.floor(f * (arr.length - 1))];
+  res.nn = nnCount / n; res.line = lineCount / n;
+  res.extW = (q(xs, 0.95) - q(xs, 0.05)) / photo.w;
+  res.extH = (q(ys, 0.95) - q(ys, 0.05)) / photo.h;
+  if (n < QC.minNails) res.reasons.push(`釘らしい点が${n}本しか見つかりませんでした(盤面全体なら100本以上あります)`);
+  if (res.nn < QC.nnOk || res.line < QC.lineOk) res.reasons.push('点の並び方が、釘の並び方(等間隔に並んだ列)になっていません');
+  if (res.extW < QC.extW || res.extH < QC.extH) res.reasons.push('釘らしい点が、写真の一部にしかありません');
+  // 大きさと間隔: 盤面の釘は、頭の大きさに比べて間隔が広く、盤面全体はとても広い
+  const head = photo.headPx || 1;
+  const nnd = nails.map(a => {
+    let m = Infinity;
+    for (const b of around(a)) if (b !== a) m = Math.min(m, Math.hypot(b.x - a.x, b.y - a.y));
+    return m;
+  }).filter(isFinite).sort((a, b) => a - b);
+  res.gap = nnd.length ? nnd[nnd.length >> 1] / head : 0;
+  res.span = (q(xs, 0.95) - q(xs, 0.05)) / head;
+  if (res.gap && (res.gap < QC.gapMin || res.gap > QC.gapMax)) res.reasons.push('点の大きさと間隔が、釘の大きさと間隔になっていません');
+  else if (res.span < QC.spanMin) res.reasons.push('釘にしては点が大きすぎます(盤面に近づきすぎているか、釘ではない物を読み取っています)');
+  res.ok = res.reasons.length === 0;
+  return res;
+}
+
+// 写真の状態を、○ △ × の一覧にする
+function qualityItems() {
+  const q = photo.imgQ;
+  if (!q) return [];
+  const items = [];
+  items.push(q.mean < QC.darkNg ? { k: '明るさ', s: 'ng', t: '暗すぎます。明るい場所で撮り直してください' }
+    : q.mean < QC.darkWarn ? { k: '明るさ', s: 'warn', t: 'やや暗めです。釘を見落としやすくなります' }
+    : { k: '明るさ', s: 'ok', t: '問題ありません' });
+  items.push(q.blur == null ? { k: 'ピント', s: 'warn', t: '釘が少なく、確かめられませんでした' }
+    : q.blur > QC.blurWarn ? { k: 'ピント', s: 'warn', t: 'ピンボケ気味です。釘の位置がずれやすくなります' }
+    : { k: 'ピント', s: 'ok', t: '問題ありません' });
+  items.push(q.glare > QC.glareFrac ? { k: '反射', s: 'warn', t: '光の映り込み(真っ白な所)があります。その場所の釘は見落としやすくなります' }
+    : { k: '反射', s: 'ok', t: '問題ありません' });
+  const tilt = photo.nails.length >= 20 ? Math.abs(photoTilt(photo.nails, pxPerMm(), 0)) : 0;
+  items.push(q.skew > QC.sizeWarn ? { k: '角度', s: 'warn', t: '斜めから撮っているようです。正面から撮ると、より正確になります' }
+    : tilt > QC.tiltWarn ? { k: '角度', s: 'warn', t: `写真が約${Math.round(tilt * 180 / Math.PI)}度傾いています(計算では直していますが、まっすぐ撮るとより正確です)` }
+    : { k: '角度', s: 'ok', t: '問題ありません' });
+  const bl = boardLikeness(photo.nails);
+  items.push(bl.ok ? { k: '盤面', s: 'ok', t: 'パチンコ台の盤面として読み取れました' }
+    : { k: '盤面', s: 'ng', t: 'パチンコ台の盤面として読み取れません' });
+  photo.likeness = bl;
+  return items;
+}
+
+function renderQuality() {
+  const el = $('qualityBox');
+  if (!photo.imgQ) { el.innerHTML = ''; return; }
+  const items = qualityItems();
+  const mark = { ok: '○', warn: '△', ng: '×' };
+  const bad = items.some(i => i.s === 'ng'), warn = items.some(i => i.s === 'warn');
+  el.innerHTML = `<div class="qt">写真の状態のチェック</div><ul>`
+    + items.map(i => `<li class="${i.s}"><span class="m">${mark[i.s]}</span><span class="k">${i.k}</span><span>${i.t}</span></li>`).join('')
+    + `</ul>`;
+  el.classList.toggle('warn', bad || warn);
+}
+
+// 計算の前に確かめる。判定できない時は理由を返す
+function photoProblems() {
+  const reasons = [];
+  const q = photo.imgQ;
+  if (q && q.mean < QC.darkNg) reasons.push('写真が暗すぎて、釘を読み取れません');
+  const bl = boardLikeness(photo.nails);
+  if (!bl.ok) reasons.push('パチンコ台の盤面として読み取れませんでした', ...bl.reasons.map(r => '→ ' + r));
+  const noHeso = !hesoInfo(photo.nails);
+  if (noHeso) reasons.push('ヘソ(真ん中の下の入賞口)の周りが読み取れませんでした');
+  return { reasons, onlyHeso: noHeso && reasons.length === 1 };
+}
+// 結果を出さずに、理由と撮り直しの案内だけを出す
+function showCannotJudge(p) {
+  const r = $('result');
+  r.className = 'result warn cant';
+  r.style.display = 'block';
+  r.innerHTML = `
+    <h3>判定できません</h3>
+    <b>理由</b>
+    <ul>${p.reasons.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    ${p.onlyHeso ? '<p>ヘソが写っている場合は、「ヘソ釘」ボタンを押して、ヘソの左右の釘を2本タップすると計算できます。</p>' : ''}
+    <b>撮り直しのコツ</b>
+    <ul>${RETAKE_GUIDE.map(t => `<li>${t}</li>`).join('')}</ul>
+    <div class="caution">撮影の前に、お店の許可を確認してください。</div>`;
+  r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// 結果に添える、写真の状態の注意
+function qualityNote() {
+  if (!photoBacked()) return '';
+  const w = qualityItems().filter(i => i.s === 'warn').map(i => i.k);
+  return w.length ? `<div class="qnote">写真の状態(${w.join('・')})に気になる所があるため、結果がずれている可能性があります。</div>` : '';
+}
+
+function detectNails(gray, w, h) {
+  const W1 = w + 1;
+  const I = new Float64Array(W1 * (h + 1)), I2 = new Float64Array(W1 * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let s = 0, s2 = 0;
+    for (let x = 0; x < w; x++) {
+      const v = gray[y * w + x];
+      s += v; s2 += v * v;
+      I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + s;
+      I2[(y + 1) * W1 + x + 1] = I2[y * W1 + x + 1] + s2;
+    }
+  }
+  const best = new Float32Array(w * h), bestR = new Uint8Array(w * h);
+  for (const r of SCALES) {
+    const R = 3 * r;
+    if (2 * R + 1 > Math.min(w, h) / 2) break;
+    const nc = (2 * r + 1) ** 2, ns = (2 * R + 1) ** 2 - nc;
+    const sb = Math.pow(r, DET.g);
+    for (let y = R; y < h - R; y++) {
+      const ya = (y - r) * W1, yb = (y + r + 1) * W1, YA = (y - R) * W1, YB = (y + R + 1) * W1;
+      for (let x = R; x < w - R; x++) {
+        const xa = x - r, xb = x + r + 1, XA = x - R, XB = x + R + 1;
+        const sc = I[yb + xb] - I[ya + xb] - I[yb + xa] + I[ya + xa];
+        const sc2 = I2[yb + xb] - I2[ya + xb] - I2[yb + xa] + I2[ya + xa];
+        const st = I[YB + XB] - I[YA + XB] - I[YB + XA] + I[YA + XA];
+        const st2 = I2[YB + XB] - I2[YA + XB] - I2[YB + XA] + I2[YA + XA];
+        const ms = (st - sc) / ns;
+        const vs = (st2 - sc2) / ns - ms * ms;
+        const resp = (sc / nc - ms) * sb / (DET.a * Math.sqrt(vs > 0 ? vs : 0) + DET.b);
+        const i = y * w + x;
+        if (resp > best[i]) { best[i] = resp; bestR[i] = r; }
+      }
+    }
+  }
+  let cands = [];
+  const T0 = 0.8;
+  for (let y = 2; y < h - 2; y++) {
+    for (let x = 2; x < w - 2; x++) {
+      const i = y * w + x, v = best[i];
+      if (v < T0) continue;
+      const k = Math.max(2, Math.round(bestR[i] * 1.5));
+      let ok = true;
+      for (let dy = -k; dy <= k && ok; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -k; dx <= k; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= w) continue;
+          const j = yy * w + xx;
+          if (best[j] > v || (best[j] === v && j < i)) { ok = false; break; }
+        }
+      }
+      if (ok) cands.push({ x, y, r: bestR[i], resp: v });
+    }
+  }
+  if (cands.length === 0) return { cands: [], headPx: 0 };
+  cands.sort((a, b) => b.resp - a.resp);
+  const top = cands.slice(0, 300);
+  const hist = {};
+  top.forEach(c => { hist[c.r] = (hist[c.r] || 0) + c.resp; });
+  const modeR = +Object.keys(hist).reduce((a, b) => hist[a] >= hist[b] ? a : b);
+  cands = cands.filter(c => c.r >= modeR / 1.6 && c.r <= modeR * 1.6);
+  const radii = [];
+  for (const c of cands.slice(0, 120)) {
+    const rr = measureRadius(gray, w, h, c.x, c.y, modeR);
+    if (rr) radii.push(rr);
+  }
+  radii.sort((a, b) => a - b);
+  const headPx = radii.length >= 5 ? 2 * radii[radii.length >> 1] : 2.5 * modeR;
+  if (radii.length >= 5) {
+    const hr = headPx / 2;
+    cands = cands.filter(c => {
+      const rr = measureRadius(gray, w, h, c.x, c.y, modeR);
+      return rr && rr > hr * 0.65 && rr < hr * 1.5;
+    });
+  }
+  return { cands, headPx };
+}
+
+function sampleGray(gray, w, h, fx, fy) {
+  const xi = Math.floor(fx), yi = Math.floor(fy);
+  if (xi < 0 || yi < 0 || xi >= w - 1 || yi >= h - 1) return -1;
+  const ax = fx - xi, ay = fy - yi, i = yi * w + xi;
+  return gray[i] * (1 - ax) * (1 - ay) + gray[i + 1] * ax * (1 - ay)
+       + gray[i + w] * (1 - ax) * ay + gray[i + w + 1] * ax * ay;
+}
+
+// 釘の頭の半径を測る(24方向でふちを探し、ふちの真ん中を中心にして3回くり返す)
+function measureRadius(gray, w, h, x0, y0, r) {
+  const maxD = Math.max(6, r * 4), ANG = 24, STEP = 0.5;
+  let cx = x0, cy = y0, radii = [];
+  for (let iter = 0; iter < 3; iter++) {
+    let sx = 0, sy = 0, n = 0;
+    radii = [];
+    for (let a = 0; a < ANG; a++) {
+      const t = a / ANG * Math.PI * 2, co = Math.cos(t), si = Math.sin(t);
+      const p = [];
+      for (let d = 0; d <= maxD; d += STEP) p.push(sampleGray(gray, w, h, cx + co * d, cy + si * d));
+      let bi = -1, bv = 5;
+      for (let i = 2; i < p.length - 2; i++) {
+        if (p[i - 1] < 0 || p[i + 1] < 0) break;
+        const g = p[i - 1] - p[i + 1];
+        if (g > bv) { bv = g; bi = i; }
+      }
+      if (bi < 0) continue;
+      const g0 = p[bi - 2] - p[bi], g2 = p[bi] - p[bi + 2];
+      const den = g0 - 2 * bv + g2;
+      const off = den ? clamp((g0 - g2) / (2 * den), -0.5, 0.5) : 0;
+      const rho = (bi + off) * STEP;
+      radii.push(rho);
+      sx += cx + co * rho; sy += cy + si * rho; n++;
+    }
+    if (n < ANG / 2) return null;
+    const nx = sx / n, ny = sy / n;
+    if (Math.hypot(nx - x0, ny - y0) > maxD / 2) return null;
+    cx = nx; cy = ny;
+  }
+  radii.sort((a, b) => a - b);
+  return radii[radii.length >> 1] + 0.4;
+}
+
+function applySensitivity() {
+  const sens = +$('sens').value;
+  $('sensVal').textContent = sens;
+  const c = photo.cands;
+  photo.aim = null;
+  photo.dirty = true;
+  if (!c.length) { photo.nails = []; drawPhoto(); return; }
+  const topN = c.slice(0, 50).map(x => x.resp).sort((a, b) => a - b);
+  const ref = topN[topN.length >> 1];
+  const thr = ref * (0.65 - sens * 0.055);
+  photo.nails = c.filter(x => x.resp >= thr).slice(0, 1500).map(x => ({ x: x.x, y: x.y, heso: false }));
+  photo.selected = -1;
+  photo.autoHeso = autoHeso(photo.nails, pxPerMm());
+  drawPhoto();
+}
+
+// ヘソ釘を自動で選ぶ
+function autoHeso(nails, ppm) {
+  if (nails.length < 10) return false;
+  const bd = nailBounds(nails);
+  const W = bd.maxX - bd.minX, H = bd.maxY - bd.minY, cX = (bd.minX + bd.maxX) / 2;
+  let best = null;
+  for (let i = 0; i < nails.length; i++) {
+    const a = nails[i];
+    if (a.y < bd.minY + 0.5 * H) continue;
+    for (let j = 0; j < nails.length; j++) {
+      const b = nails[j];
+      if (b.x <= a.x) continue;
+      const dmm = Math.hypot(b.x - a.x, b.y - a.y) / ppm;
+      if (dmm < 12 || dmm > 15.5 || Math.abs(b.y - a.y) / ppm > 1.5) continue;
+      const xc = (a.x + b.x) / 2, yc = (a.y + b.y) / 2;
+      if (Math.abs(xc - cX) > 0.2 * W) continue;
+      let blocked = false;
+      for (let k = 0; k < nails.length && !blocked; k++) {
+        if (k === i || k === j) continue;
+        const n = nails[k];
+        if (n.x > a.x + ppm && n.x < b.x - ppm && n.y > yc - 3 * ppm && n.y < yc + 12 * ppm) blocked = true;
+      }
+      if (blocked) continue;
+      const score = Math.abs(xc - cX) / W * 2 + 0.3 * Math.abs((yc - bd.minY) / H - 0.8)
+        + 0.06 * Math.abs(dmm - 2 * NAIL_R - 11.8);
+      if (!best || score < best.score) best = { i, j, score };
+    }
+  }
+  if (!best) return findMissingHesoPartner(nails, ppm, bd);
+  nails[best.i].heso = true; nails[best.j].heso = true;
+  return true;
+}
+
+// ヘソ釘の片方を見落とした時のために、候補の釘の左右に釘の頭らしい点がないか写真を見直す
+function findMissingHesoPartner(nails, ppm, bd) {
+  if (!photo.gray || !photo.headPx) return false;
+  const { gray, w, h } = photo;
+  const W = bd.maxX - bd.minX, H = bd.maxY - bd.minY, cX = (bd.minX + bd.maxX) / 2;
+  const hr = photo.headPx / 2;
+  let best = null;
+  for (const a of nails) {
+    if (a.y < bd.minY + 0.5 * H || Math.abs(a.x - cX) > 0.2 * W) continue;
+    for (const side of [-1, 1]) {
+      for (let dmm = 12; dmm <= 15.5; dmm += 0.5) {
+        for (const dymm of [-1, 0, 1]) {
+          const px = Math.round(a.x + side * dmm * ppm), py = Math.round(a.y + dymm * ppm);
+          if (px < 3 || py < 3 || px >= w - 3 || py >= h - 3) continue;
+          if (nails.some(n => Math.hypot(n.x - px, n.y - py) < 4 * ppm)) continue;
+          let mx = px, my = py, mv = -1;
+          for (let yy = py - 2; yy <= py + 2; yy++)
+            for (let xx = px - 2; xx <= px + 2; xx++)
+              if (gray[yy * w + xx] > mv) { mv = gray[yy * w + xx]; mx = xx; my = yy; }
+          const rr = measureRadius(gray, w, h, mx, my, Math.max(1, Math.round(hr * 0.8)));
+          if (!rr || rr < hr * 0.75 || rr > hr * 1.35) continue;
+          const xc = (a.x + mx) / 2, yc = (a.y + my) / 2;
+          if (Math.abs(xc - cX) > 0.2 * W) continue;
+          const x1 = Math.min(a.x, mx), x2 = Math.max(a.x, mx);
+          if (nails.some(n => n !== a && n.x > x1 + ppm && n.x < x2 - ppm && n.y > yc - 3 * ppm && n.y < yc + 12 * ppm)) continue;
+          const score = Math.abs(xc - cX) / W * 2 + 0.3 * Math.abs((yc - bd.minY) / H - 0.8) + 0.2 * Math.abs(rr - hr) / hr
+            + 0.06 * Math.abs(Math.hypot(mx - a.x, my - a.y) / ppm - 2 * NAIL_R - 11.8);
+          if (!best || score < best.score) best = { a, x: mx, y: my, score };
+        }
+      }
+    }
+  }
+  if (!best) return false;
+  best.a.heso = true;
+  nails.push({ x: best.x, y: best.y, heso: true });
+  return true;
+}
+
+$('sens').addEventListener('input', () => { if (photo.img) { applySensitivity(); updatePhotoStatus(); } });
+$('sizeAdj').addEventListener('input', () => {
+  $('sizeVal').textContent = $('sizeAdj').value + '%';
+  photo.aim = null; photo.dirty = true;
+  drawPhoto(); updatePhotoStatus();
+});
+
+function pxPerMm() {
+  const head = photo.headPx || 10;
+  return head / settings.headMm * (+$('sizeAdj').value / 100);
+}
+
+function setStatus(msg, warn) {
+  const el = $('detectStatus');
+  el.textContent = msg;
+  el.classList.toggle('warn', !!warn);
+}
+function updatePhotoStatus() {
+  renderQuality();
+  const n = photo.nails.length;
+  if (!photo.cands.length || n < 10) {
+    setStatus(`釘の候補が${n}本しか見つかりませんでした。明るい場所で、正面から盤面全体を撮り直してください。釘は「釘を追加」で手で置くこともできます。`, true);
+  } else {
+    setStatus(`釘の候補が ${n}本 見つかりました(${(photo.detectMs / 1000).toFixed(1)}秒)。間違いがあれば直してください。「読み取り確認」の画面でも直せます。`);
+  }
+  const h = hesoInfo(photo.nails);
+  const el = $('hesoStatus');
+  if (photo.likeness && !photo.likeness.ok) {
+    el.textContent = 'パチンコ台の盤面として読み取れていないため、ヘソの判定もできません。盤面全体を正面から撮り直してください。';
+    el.classList.add('warn');
+    return;
+  }
+  if (!h) {
+    el.textContent = 'ヘソ釘がまだ決まっていません。「ヘソ釘」を押して、ヘソの左右の釘を2本タップしてください。';
+    el.classList.add('warn');
+    return;
+  }
+  const gapMm = h.dist / pxPerMm() - NAIL_R * 2;
+  let msg = (photo.autoHeso ? 'ヘソ釘を自動で選びました(赤色)。違っていたら「ヘソ釘」で直してください。' : '')
+    + `ヘソの幅: 約${gapMm.toFixed(1)}mm(玉は11mm)`;
+  let warn = false;
+  if (gapMm < 9 || gapMm > 15) {
+    msg += '。普通の台とかなり違います。ヘソ釘の選び方か、「大きさの調整」を確認してください。';
+    warn = true;
+  }
+  el.textContent = msg;
+  el.classList.toggle('warn', warn);
+}
+
+/* ----- 写真の表示と、拡大・移動・修正 ----- */
+function resizePhoto(fit) {
+  if (!photo.img) return;
+  const cw = pcan.parentElement.clientWidth;
+  if (!cw) return;
+  const ch = Math.min(cw * photo.h / photo.w, window.innerHeight * 0.65);
+  const dpr = window.devicePixelRatio || 1;
+  pcan.style.height = ch + 'px';
+  pcan.width = Math.round(cw * dpr);
+  pcan.height = Math.round(ch * dpr);
+  photo.cw = cw; photo.ch = ch;
+  if (fit || !photo.fitted) fitView();
+  drawPhoto();
+}
+function fitView() {
+  const s = Math.min(photo.cw / photo.w, photo.ch / photo.h);
+  photo.view = { s, tx: (photo.cw - photo.w * s) / 2, ty: (photo.ch - photo.h * s) / 2 };
+  photo.minS = s * 0.8; photo.maxS = s * 16;
+  photo.fitted = true;
+}
+function zoomAt(sx, sy, factor) {
+  const v = photo.view;
+  const ns = clamp(v.s * factor, photo.minS, photo.maxS);
+  const ix = (sx - v.tx) / v.s, iy = (sy - v.ty) / v.s;
+  v.s = ns; v.tx = sx - ix * ns; v.ty = sy - iy * ns;
+  drawPhoto();
+}
+$('zoomIn').addEventListener('click', () => zoomAt(photo.cw / 2, photo.ch / 2, 1.6));
+$('zoomOut').addEventListener('click', () => zoomAt(photo.cw / 2, photo.ch / 2, 1 / 1.6));
+$('zoomFit').addEventListener('click', () => { fitView(); drawPhoto(); });
+
+// 盤面(mm)と写真(ピクセル)の位置の変換
+function boardToPhoto(m, x, y) {
+  const rx = (x - m.ox) * m.ppm, ry = (y - m.oy) * m.ppm;
+  return { x: m.cx + rx * m.co - ry * m.si, y: m.cy + rx * m.si + ry * m.co };
+}
+function photoToBoardPoint(m, px, py) {
+  const dx = px - m.cx, dy = py - m.cy;
+  return { x: (dx * m.co + dy * m.si) / m.ppm + m.ox, y: (-dx * m.si + dy * m.co) / m.ppm + m.oy };
+}
+
+function drawPhoto() {
+  if (!photo.img) return;
+  const dpr = window.devicePixelRatio || 1;
+  const v = photo.view;
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pctx.fillStyle = '#222';
+  pctx.fillRect(0, 0, photo.cw, photo.ch);
+  pctx.setTransform(dpr * v.s, 0, 0, dpr * v.s, dpr * v.tx, dpr * v.ty);
+  pctx.drawImage(photo.img, 0, 0);
+  const px = 1 / v.s;
+
+  // 読み取り確認の画面で置いた風車・役物も表示する
+  if (photoBacked()) {
+    const m = board.map;
+    board.windmills.forEach(w => {
+      const p = boardToPhoto(m, w.x, w.y);
+      pctx.strokeStyle = '#f39c12'; pctx.lineWidth = 3 * px;
+      pctx.beginPath(); pctx.arc(p.x, p.y, w.r * m.ppm, 0, Math.PI * 2); pctx.stroke();
+    });
+    board.yakus.forEach(y => {
+      pctx.strokeStyle = '#3d7be0'; pctx.lineWidth = 3 * px;
+      pctx.beginPath();
+      [[y.x0, y.y0], [y.x1, y.y0], [y.x1, y.y1], [y.x0, y.y1]].forEach(([x, yy], i) => {
+        const p = boardToPhoto(m, x, yy);
+        if (i === 0) pctx.moveTo(p.x, p.y); else pctx.lineTo(p.x, p.y);
+      });
+      pctx.closePath(); pctx.stroke();
+    });
+  }
+
+  const h = hesoInfo(photo.nails);
+  if (h) {
+    const ppm = pxPerMm();
+    const cx = (h.a.x + h.b.x) / 2, cy = (h.a.y + h.b.y) / 2;
+    pctx.fillStyle = 'rgba(255,230,0,0.35)';
+    pctx.strokeStyle = 'rgba(255,230,0,1)';
+    pctx.lineWidth = 2 * px;
+    pctx.beginPath(); pctx.arc(cx, cy, BALL_R * ppm, 0, Math.PI * 2); pctx.fill(); pctx.stroke();
+  }
+
+  const rr = Math.max((photo.headPx || 8) / 2 + 2, 5 * px);
+  photo.nails.forEach((n, i) => {
+    pctx.beginPath();
+    pctx.arc(n.x, n.y, rr, 0, Math.PI * 2);
+    if (n.heso) {
+      pctx.fillStyle = 'rgba(230,30,30,0.6)'; pctx.fill();
+      pctx.strokeStyle = '#ff2020';
+    } else {
+      pctx.strokeStyle = 'rgba(0,220,255,0.95)';
+    }
+    pctx.lineWidth = 2 * px;
+    pctx.stroke();
+    if (i === photo.selected) {
+      pctx.strokeStyle = '#fff';
+      pctx.beginPath(); pctx.arc(n.x, n.y, rr + 4 * px, 0, Math.PI * 2); pctx.stroke();
+    }
+  });
+
+  if (photo.aim && photoBacked() && lastAim) {
+    const p = boardToPhoto(board.map, lastAim.x, lastAim.y);
+    const R = Math.max(9 * board.map.ppm, 12 * px);
+    pctx.lineWidth = 4 * px;
+    pctx.strokeStyle = '#fff';
+    pctx.beginPath(); pctx.arc(p.x, p.y, R + 2 * px, 0, Math.PI * 2); pctx.stroke();
+    pctx.strokeStyle = '#e00';
+    pctx.beginPath(); pctx.arc(p.x, p.y, R, 0, Math.PI * 2); pctx.stroke();
+    pctx.fillStyle = '#e00';
+    pctx.font = `bold ${14 * px}px sans-serif`;
+    pctx.textAlign = 'center';
+    pctx.fillText('狙い目', p.x, p.y - R - 6 * px);
+  }
+}
+
+function screenPos(e) {
+  const r = pcan.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function toImg(p) {
+  const v = photo.view;
+  return { x: (p.x - v.tx) / v.s, y: (p.y - v.ty) / v.s };
+}
+function photoHit(ip) {
+  const tol = Math.max(18 / photo.view.s, (photo.headPx || 8) * 0.8);
+  let best = -1, bd = tol * tol;
+  photo.nails.forEach((n, i) => {
+    const d = (n.x - ip.x) ** 2 + (n.y - ip.y) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+
+const ptrs = new Map();
+let pinch = null, pdrag = null;
+pcan.addEventListener('pointerdown', e => {
+  if (!photo.img || running) return;
+  pcan.setPointerCapture(e.pointerId);
+  const sp = screenPos(e);
+  ptrs.set(e.pointerId, sp);
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: photo.view.s, anchor: toImg(mid) };
+    pdrag = null;
+    return;
+  }
+  if (ptrs.size > 2) return;
+  const ip = toImg(sp);
+  const i = photoHit(ip);
+  if (mode === 'move' && i >= 0) {
+    pdrag = { type: 'nail', idx: i };
+    photo.selected = i;
+    drawPhoto();
+  } else {
+    pdrag = { type: 'pan', sx: sp.x, sy: sp.y, tx0: photo.view.tx, ty0: photo.view.ty, moved: false, idx: i, ip };
+  }
+});
+pcan.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const sp = screenPos(e);
+  ptrs.set(e.pointerId, sp);
+  if (pinch && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const v = photo.view;
+    v.s = clamp(pinch.s0 * d / pinch.d0, photo.minS, photo.maxS);
+    v.tx = mid.x - pinch.anchor.x * v.s;
+    v.ty = mid.y - pinch.anchor.y * v.s;
+    drawPhoto();
+    return;
+  }
+  if (!pdrag) return;
+  if (pdrag.type === 'nail') {
+    const ip = toImg(sp);
+    const n = photo.nails[pdrag.idx];
+    n.x = clamp(ip.x, 0, photo.w); n.y = clamp(ip.y, 0, photo.h);
+    photo.aim = null; photo.dirty = true;
+    drawPhoto();
+    if (n.heso) updatePhotoStatus();
+  } else {
+    const dx = sp.x - pdrag.sx, dy = sp.y - pdrag.sy;
+    if (!pdrag.moved && Math.hypot(dx, dy) > 8) pdrag.moved = true;
+    if (pdrag.moved) {
+      photo.view.tx = pdrag.tx0 + dx; photo.view.ty = pdrag.ty0 + dy;
+      drawPhoto();
+    }
+  }
+});
+function photoUp(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (pinch) { if (ptrs.size < 2) pinch = null; pdrag = null; return; }
+  if (pdrag && pdrag.type === 'pan' && !pdrag.moved && e.type === 'pointerup') photoTap(pdrag.ip, pdrag.idx);
+  pdrag = null;
+}
+pcan.addEventListener('pointerup', photoUp);
+pcan.addEventListener('pointercancel', photoUp);
+pcan.addEventListener('wheel', e => {
+  if (!photo.img) return;
+  e.preventDefault();
+  const sp = screenPos(e);
+  zoomAt(sp.x, sp.y, e.deltaY < 0 ? 1.2 : 1 / 1.2);
+}, { passive: false });
+
+function photoTap(ip, i) {
+  if (mode === 'add') {
+    if (i < 0) { photo.nails.push({ x: ip.x, y: ip.y, heso: false }); photo.selected = photo.nails.length - 1; }
+    else photo.selected = i;
+  } else if (mode === 'delete') {
+    if (i >= 0) { photo.nails.splice(i, 1); photo.selected = -1; }
+  } else if (mode === 'heso') {
+    if (i >= 0) { toggleHeso(photo.nails, i); photo.selected = i; photo.autoHeso = false; }
+  } else {
+    photo.selected = i;
+  }
+  if (mode !== 'move') { photo.aim = null; photo.dirty = true; }
+  drawPhoto();
+  updatePhotoStatus();
+}
+
+/* ----- 写真の釘と、読み取り確認の盤面をそろえる ----- */
+function photoTilt(nails, ppm, fallback) {
+  const angs = [];
+  for (let i = 0; i < nails.length; i++) {
+    for (let j = 0; j < nails.length; j++) {
+      const dx = nails[j].x - nails[i].x, dy = nails[j].y - nails[i].y;
+      if (dx <= 0) continue;
+      const d = Math.hypot(dx, dy) / ppm;
+      if (d < 10 || d > 45) continue;
+      const a = Math.atan2(dy, dx);
+      if (Math.abs(a) < 0.15) angs.push(a);
+    }
+  }
+  if (angs.length < 20) return fallback;
+  angs.sort((a, b) => a - b);
+  return angs[angs.length >> 1];
+}
+
+// 写真の釘から、mm単位の盤面を作る。前の盤面(同じ写真)の風車・役物・壁・ステージは引き継ぐ。
+function photoToBoard(prev) {
+  const h = hesoInfo(photo.nails);
+  const ppm = pxPerMm();
+  const cx = (h.a.x + h.b.x) / 2, cy = (h.a.y + h.b.y) / 2;
+  const th = photoTilt(photo.nails, ppm, Math.atan2(h.b.y - h.a.y, h.b.x - h.a.x));
+  const co = Math.cos(th), si = Math.sin(th);
+  const pts = photo.nails.map(n => {
+    const dx = n.x - cx, dy = n.y - cy;
+    return { x: (dx * co + dy * si) / ppm, y: (-dx * si + dy * co) / ppm, heso: !!n.heso };
+  });
+  const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+  const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+  const ox = 25 - minX, oy = 45 - minY;
+  pts.forEach(p => { p.x += ox; p.y += oy; });
+  const map = { cx, cy, co, si, ppm, ox, oy };
+  const nb = newBoard({ w: maxX - minX + 50, h: maxY - minY + 75, nails: pts, map, photoId: photo.id });
+  if (prev && prev.map && prev.photoId === photo.id) {
+    // 前の盤面の位置 → 写真 → 新しい盤面の位置
+    const re = (x, y) => photoToBoardPoint(map, ...Object.values(boardToPhoto(prev.map, x, y)));
+    const k = prev.map.ppm / ppm;   // 大きさの調整を変えた時の比率
+    nb.windmills = prev.windmills.map(w => ({ ...re(w.x, w.y), r: w.r }));
+    nb.yakus = prev.yakus.map(y => {
+      const a = re(y.x0, y.y0), b = re(y.x1, y.y1);
+      return { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
+    });
+    nb.stage = { ...prev.stage };
+    nb.frameMode = prev.frameMode;
+    if (prev.frameMode === 'manual' && prev.frame) {
+      const c = re(prev.frame.cx, prev.frame.cy);
+      nb.frame = { cx: c.x, cy: c.y, a: prev.frame.a * k, b: prev.frame.b * k };
+    }
+  }
+  return nb;
+}
+
+// 読み取り確認の画面を開いた時: 写真の画面で直した内容を盤面に反映する
+function syncBoardFromPhoto() {
+  if (!photo.img || !hesoInfo(photo.nails)) return;
+  if (board.photoId === photo.id && !photo.dirty) return;
+  board = photoToBoard(board);
+  photo.dirty = false;
+  sel = null; markStale();
+  save();
+}
+// 読み取り確認の画面で直した釘を、写真の画面にも反映する
+function syncPhotoFromBoard() {
+  if (!photoBacked()) return;
+  photo.nails = board.nails.map(n => ({ ...boardToPhoto(board.map, n.x, n.y), heso: n.heso }));
+  photo.autoHeso = false;
+  photo.selected = -1;
+  photo.dirty = false;
+  drawPhoto();
+  updatePhotoStatus();
+}
+
+$('photoRunBtn').addEventListener('click', () => {
+  if (running) return;
+  const pr = photoProblems();
+  if (pr.reasons.length) { showCannotJudge(pr); return; }
+  board = photoToBoard(board);
+  photo.dirty = false;
+  sel = null; markStale();
+  save();
+  run(() => { photo.aim = true; drawPhoto(); });
+});
+
+/* =====================================================================
+   機種とボーダー
+   ボーダーは、いつも「250玉あたりの回転数」で扱う(4円なら千円ぶん)。
+   ===================================================================== */
+const MACHINE_KEY = 'pachi-machines-v1';
+const DEFAULT_BORDER = 20;
+// 換金率。k は「100円ぶんの景品に、等価の何倍の玉がいるか」
+const RATES = [
+  { id: 'eq', k: 1.00, l4: '等価(25玉で100円)',                    l1: '等価(100玉で100円)' },
+  { id: '28', k: 1.12, l4: '非等価: 28玉で100円(1玉 約3.57円)',    l1: '非等価: 112玉で100円(1玉 約0.89円)' },
+  { id: '30', k: 1.20, l4: '非等価: 30玉で100円(1玉 約3.33円)',    l1: '非等価: 120玉で100円(1玉 約0.83円)' },
+  { id: '33', k: 1.32, l4: '非等価: 33玉で100円(1玉 約3.03円)',    l1: '非等価: 132玉で100円(1玉 約0.76円)' }
+];
+// 非等価のボーダーの目安。現金で打つ分は換金率の差がそのまま効き、持ち玉で打つ分は効かないため、
+// 換金率の差の7割くらいが効くとして計算する(例: 等価18回転 → 28玉 約19.5 / 30玉 約20.5 / 33玉 約22)
+const NONEQ_WEIGHT = 0.7;
+
+const mstate = { name: '', lend: 4, rate: 'eq', manualOn: false, manual: '', mine: [] };
+let lastRange = null;   // 直近の計算結果 [lo, hi](ボーダーとの比べを出し直すため)
+
+function loadMachines() {
+  try {
+    const d = JSON.parse(localStorage.getItem(MACHINE_KEY));
+    if (d) Object.assign(mstate, d, { mine: Array.isArray(d.mine) ? d.mine : [] });
+  } catch (e) {}
+}
+function saveMachines() {
+  try { localStorage.setItem(MACHINE_KEY, JSON.stringify(mstate)); } catch (e) {}
+}
+
+// 探しやすいように文字をそろえる: 全角英数→半角、カタカナ→ひらがな、大文字→小文字、空白や記号は消す
+function normKana(s) {
+  return String(s || '').normalize('NFKC').toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/[\s()()「」『』【】・,、。.\-_/!?!?]/g, '');
+}
+function allMachines() {
+  const base = (Array.isArray(window.MACHINES) ? window.MACHINES : [])
+    .filter(m => m && m.name && isFinite(+m.border))
+    .map(m => ({ name: String(m.name), kana: m.kana || '', border: +m.border, mine: false }));
+  return base.concat(mstate.mine.map(m => ({ ...m, mine: true })));
+}
+function searchMachines(q) {
+  const list = allMachines();
+  const n = normKana(q);
+  if (!n) return list;
+  const hit = m => normKana(m.name).includes(n) || normKana(m.kana).includes(n);
+  const starts = m => normKana(m.name).startsWith(n) || normKana(m.kana).startsWith(n);
+  return list.filter(hit).sort((a, b) => starts(b) - starts(a));
+}
+function findMachine(name) {
+  const n = normKana(name);
+  if (!n) return null;
+  return allMachines().find(m => normKana(m.name) === n) || null;
+}
+function rateInfo() { return RATES.find(r => r.id === mstate.rate) || RATES[0]; }
+function convertBorder(b) {
+  const r = rateInfo();
+  return b * (1 + (r.k - 1) * NONEQ_WEIGHT);
+}
+function unitLabel() { return mstate.lend === 4 ? '千円(250玉)あたり' : '250玉(250円)あたり'; }
+
+// 今の条件でのボーダー
+function borderNow() {
+  const mv = parseFloat(mstate.manual);
+  if (mstate.manualOn && isFinite(mv) && mv > 0) return { value: mv, source: 'manual' };
+  const m = findMachine(mstate.name);
+  if (m) return { value: convertBorder(m.border), base: m.border, source: 'machine', machine: m };
+  return { value: DEFAULT_BORDER, source: 'default', typed: mstate.name.trim() };
+}
+
+function renderMachineInfo() {
+  const sel = $('mRate');
+  const lab = mstate.lend === 4 ? 'l4' : 'l1';
+  sel.innerHTML = RATES.map(r => `<option value="${r.id}">${r[lab]}</option>`).join('');
+  sel.value = mstate.rate;
+  document.querySelectorAll('#mLend button').forEach(b => b.classList.toggle('on', +b.dataset.v === mstate.lend));
+  $('mManualOn').checked = mstate.manualOn;
+  $('mManual').disabled = !mstate.manualOn;
+  $('mManual').value = mstate.manual;
+
+  const b = borderNow(), el = $('mInfo');
+  const r = rateInfo();
+  let html;
+  if (b.source === 'manual') {
+    html = `ボーダー(自分で入力): <b class="num">${b.value.toFixed(1)}</b>回転 <span class="sub">/ ${unitLabel()}</span>`;
+  } else if (b.source === 'machine') {
+    html = `<b>${esc(b.machine.name)}</b><br>ボーダー: <b class="num">${b.value.toFixed(1)}</b>回転 <span class="sub">/ ${unitLabel()}</span>`;
+    if (r.id !== 'eq') html += `<br><span class="sub">等価のボーダー ${b.base.toFixed(1)}回転を、この換金率に直した目安です。非等価のボーダーは、持ち玉で打つ割合によって変わります。</span>`;
+  } else {
+    const lead = !b.typed ? ''
+      : searchMachines(b.typed).length ? '候補の一覧から機種を選んでください。<br>'
+      : `「${esc(b.typed)}」は登録されていません。下の「自分の機種を追加」で追加できます。<br>`;
+    html = lead
+      + '機種が未登録なので、仮の基準（20回転）で評価しています';
+  }
+  if (mstate.lend === 1) html += '<br><span class="sub">1円パチンコは、4円と比べやすいように250玉あたりの回転数で表示します(千円では約4倍)。</span>';
+  el.innerHTML = html;
+  el.classList.toggle('warn', b.source === 'default');
+
+  $('mineList').innerHTML = mstate.mine.length
+    ? mstate.mine.map((m, i) => `<li><span>${esc(m.name)}(等価 ${(+m.border).toFixed(1)}回転)</span><button data-i="${i}" type="button">削除</button></li>`).join('')
+    : '<li><span class="sub">まだ追加した機種はありません。</span></li>';
+  renderCompare();
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// 結果画面の「ボーダーとの比べ」(機種や条件を変えたら、計算し直さずに出し直す)
+function compareHtml(lo, hi) {
+  const b = borderNow();
+  const mid = (lo + hi) / 2, diff = mid - b.value;
+  const where = Math.abs(diff) < 0.5 ? 'ボーダーとほぼ同じ'
+    : `ボーダーより 約${Math.abs(diff).toFixed(1)}回転 ${diff > 0 ? '上' : '下'}`;
+  const name = b.source === 'machine' ? esc(b.machine.name) : b.source === 'manual' ? '自分で入力したボーダー' : '仮の基準';
+  let s = `基準: ${name} <b>${b.value.toFixed(1)}回転</b>(${mstate.lend}円・${rateInfo().id === 'eq' ? '等価' : '非等価'})<br>`
+    + `推定の真ん中 ${mid.toFixed(1)}回転 → <b>${where}</b>`;
+  if (b.source === 'default') s += '<br>機種が未登録なので、仮の基準（20回転）で評価しています';
+  return `<div class="cmp${b.source === 'default' ? ' warn' : ''}">${s}</div>`;
+}
+/* =====================================================================
+   結果の評価(総合評価 A〜E・釘の評価・期待度・根拠・コメント)
+   ===================================================================== */
+// 総合評価: 推定の真ん中が、ボーダーより何%上か下か
+const GRADE_CUT = { A: 0.10, B: 0.03, C: -0.03, D: -0.10 };
+const GRADES = {
+  A: { label: 'ボーダーを十分に上回る', color: '#ff2e6a' },
+  B: { label: 'ボーダーを上回る',       color: '#ff8a1f' },
+  C: { label: 'ボーダー前後',           color: '#ffd400' },
+  D: { label: 'ボーダーを下回る',       color: '#5aa0ff' },
+  E: { label: 'ボーダーを大きく下回る', color: '#a8b0c0' }
+};
+// 釘の評価に使う目安
+//   gap … ヘソの幅(mm)。玉は11mm
+//   arr … 狙い目から打った玉のうち、ヘソのすぐ上(NEAR_ZONE)まで来た割合
+// (お試し用の盤面で: 道釘なし 22% / 標準 25% / 道釘がそろっている 47%)
+const NAIL_EVAL = { gapGood: 12.2, gapBad: 11.4, arrGood: 0.33, arrBad: 0.23 };
+const NEAR_ZONE = { dx: 18, dy: 25 };
+const FIREWORKS_MIN = 20;   // 下の数字がこれ以上の時だけ花火
+
+// 評価ごとのコメント(ランダムに1つ)。勝てると言い切る言葉は使わない。
+const COMMENTS = {
+  A: [
+    '計算上は、なかなかの台。ただし計算は計算、財布は現実です。',
+    'アプリ的にはイチオシ。……アプリ的には、ですよ?',
+    '釘のご機嫌は良さそう。でも、玉の気分までは計算できません。',
+    'この数字を見てニヤけた人、まずは深呼吸を。',
+    '良さそうに見える台ほど、冷静に。千円ずつ確かめましょう。'
+  ],
+  B: [
+    'ボーダーは超えていそう。過信せず、実際の回りで確かめて。',
+    '悪くない。でも「悪くない」と「良い」の間には、深い溝があります。',
+    'まずまずの計算結果。あとはあなたの右手(ハンドル)次第。',
+    '数字は少しプラス。気持ちまでプラスにしすぎないように。'
+  ],
+  C: [
+    'ボーダー付近。打つかどうかは、今日の晩ごはん次第かも。',
+    '可もなく不可もなく。アプリも、どう言っていいか迷っています。',
+    'ギリギリの勝負。実際に千円打って、回り具合を確かめましょう。',
+    '普通です。とても普通です。逆に珍しいくらい普通です。'
+  ],
+  D: [
+    '本当に打つのか?',
+    'ボーダーに届いていません。他の台も見てみませんか。',
+    '「そのうち回るはず」は、だいたい回らないフラグです。',
+    'アプリは止めません。でも、そっと他の台をおすすめします。'
+  ],
+  E: [
+    '終日ぶん回しだろ!……ではなく、そっと席を立とう。',
+    'この台とは、ご縁がなかったようです。',
+    '計算機が首を横に振っています(首はないですが)。',
+    '打たない勇気も、立派な立ち回りです。',
+    '本当に打つのか?……もう一度聞きます。本当に打つのか?'
+  ]
+};
+
+let lastEval = null;
+let commentCache = {};
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function commentFor(g) { if (!commentCache[g]) commentCache[g] = pick(COMMENTS[g]); return commentCache[g]; }
+
+function gradeOf(mid, border) {
+  const r = (mid - border) / border;
+  return r >= GRADE_CUT.A ? 'A' : r >= GRADE_CUT.B ? 'B' : r > GRADE_CUT.C ? 'C' : r > GRADE_CUT.D ? 'D' : 'E';
+}
+function nailEval(gap, arr) {
+  const g = gap >= NAIL_EVAL.gapGood ? 1 : gap < NAIL_EVAL.gapBad ? -1 : 0;
+  const a = arr >= NAIL_EVAL.arrGood ? 1 : arr < NAIL_EVAL.arrBad ? -1 : 0;
+  const s = g + a;
+  return { label: s >= 1 ? '良さそう' : s <= -1 ? '悪そう' : '普通', g, a };
+}
+// 期待度: 推定の幅の全体がボーダー以上なら高、全体が下なら低、またがっていれば中
+function expectOf(lo, hi, border) { return lo >= border ? '高' : hi < border ? '低' : '中'; }
+
+function evalHtml() {
+  const e = lastEval;
+  if (!e) return '';
+  const b = borderNow();
+  const mid = (e.lo + e.hi) / 2;
+  const g = gradeOf(mid, b.value), G = GRADES[g];
+  const ne = nailEval(e.gap, e.arrival);
+  const ex = expectOf(e.lo, e.hi, b.value);
+  const gapWord = ne.g > 0 ? '広め' : ne.g < 0 ? '狭め' : 'ふつう';
+  const arrWord = ne.a > 0 ? '多め' : ne.a < 0 ? '少なめ' : 'ふつう';
+  const diff = mid - b.value;
+  const diffWord = Math.abs(diff) < 0.5 ? 'ボーダーとほぼ同じ' : `ボーダーより約${Math.abs(diff).toFixed(1)}回転${diff > 0 ? '上' : '下'}`;
+  const reason = `ヘソの幅は${e.gap.toFixed(1)}mmで${gapWord}、ヘソのすぐ上まで来る玉は${Math.round(e.arrival * 100)}%で${arrWord}。推定の真ん中は${diffWord}です。`;
+  const nailCls = ne.label === '良さそう' ? 'good' : ne.label === '悪そう' ? 'bad' : '';
+  const exCls = ex === '高' ? 'good' : ex === '低' ? 'bad' : '';
+  return `
+    <div class="grade" style="--gc:${G.color}">
+      <div class="gl">${g}</div>
+      <div class="gt"><span class="sub">総合評価</span><br><b>${G.label}</b></div>
+    </div>
+    <div class="evalRow">
+      <div class="ev"><span class="sub">釘の評価</span><b class="${nailCls}">${ne.label}</b></div>
+      <div class="ev"><span class="sub">期待度</span><b class="${exCls}">${ex}</b></div>
+    </div>
+    <div class="reason"><b>根拠:</b> ${reason}</div>
+    <div class="comment">${esc(commentFor(g))}</div>
+    <h3>ボーダーとの比べ</h3>
+    <div id="cmpBox">${compareHtml(e.lo, e.hi)}</div>`;
+}
+
+/* =====================================================================
+   当たり風の演出(下の数字が20回転以上の時だけ)
+   ・画面全体の明るさが変わる「点滅」は、1秒に2.5回まで(決まりは1秒に3回まで)
+   ・画面をタップすると、すぐに終わる
+   ・音は、ブラウザの中で作った音だけを使う(実機の音は使わない)。音は設定で入れた時だけ鳴る
+   ===================================================================== */
+const JP = {
+  ms: 5000,          // 演出の長さ(ミリ秒)
+  flashHz: 2.5,      // 点滅の回数(1秒あたり)。3以下にすること
+  flashMs: 2000,     // 点滅を続ける長さ
+  bursts: 14         // 花火の数
+};
+
+// 演出の強さ: 'auto'(端末の「動きを減らす」設定に合わせる) / 'big'(ド派手) / 'small'(控えめ) / 'off'(なし)
+function fxLevel() {
+  const v = settings.fxLevel || 'auto';
+  if (v !== 'auto') return v;
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reduced ? 'small' : 'big';
+}
+
+/* ----- 自作の効果音(Web Audio) ----- */
+let audioCtx = null;
+// 音は、ボタンを押した時に準備しておく必要がある(ブラウザの決まり)
+function unlockAudio() {
+  if (!settings.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) { audioCtx = null; }
+}
+function tone(type, f0, f1, t, dur, vol) {
+  const a = audioCtx, o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+// 「ぎゅいーん」×3 → きらきら → ファンファーレ風の和音
+function playJackpotSound() {
+  if (!settings.sound || !audioCtx) return;
+  const t = audioCtx.currentTime + 0.05;
+  for (let i = 0; i < 3; i++) {
+    tone('sawtooth', 160, 1400, t + i * 0.42, 0.38, 0.09);
+    tone('square', 80, 700, t + i * 0.42, 0.38, 0.04);
+  }
+  for (let i = 0; i < 10; i++) tone('triangle', 1800 + i * 160, 2400 + i * 160, t + 1.3 + i * 0.05, 0.12, 0.05);
+  [523, 659, 784, 1047].forEach((f, i) => {
+    tone('square', f, f, t + 1.9 + i * 0.12, 0.25, 0.05);
+    tone('square', f, f, t + 2.5, 0.9, 0.035);
+  });
+}
+function playSmallSound() {
+  if (!settings.sound || !audioCtx) return;
+  const t = audioCtx.currentTime + 0.05;
+  [784, 1047].forEach((f, i) => tone('triangle', f, f, t + i * 0.15, 0.3, 0.06));
+}
+
+function fireworks(lo, hi) {
+  const level = fxLevel();
+  if (level === 'off') return;
+  if (level === 'small') { showSmallCutIn(lo, hi); playSmallSound(); return; }
+  playJackpotSound();
+
+  const box = document.createElement('div');
+  box.className = 'jp';
+  box.innerHTML = `
+    <canvas></canvas>
+    <div class="jpFlash" style="animation-duration:${1000 / JP.flashHz}ms;animation-iteration-count:${Math.round(JP.flashMs / 1000 * JP.flashHz)}"></div>
+    <div class="jpFrame"></div>
+    <div class="jpText">
+      <div class="jpSmall">ぎゅいーん!!</div>
+      <div class="jpBig">超・回転予報</div>
+      <div class="jpNum">${lo}〜${hi}<span>回転</span></div>
+      <div class="jpNote">※計算による推定値です。実際の回転数とは異なります。</div>
+    </div>
+    <div class="jpSkip">タップで閉じる</div>`;
+  document.body.appendChild(box);
+
+  const c = box.querySelector('canvas');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext('2d');
+  g.scale(dpr, dpr);
+
+  const COLORS = ['#ff1744', '#ffea00', '#d500f9', '#ff9100', '#ff4081', '#fff59d', '#00e5ff'];
+  const parts = [], balls = [];
+  const burst = () => {
+    const x = W * (0.1 + Math.random() * 0.8), y = H * (0.1 + Math.random() * 0.45);
+    const col = pick(COLORS), col2 = pick(COLORS), n = 70;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, s = (130 + Math.random() * 160) * Math.min(1.4, W / 400);
+      parts.push({ x, y, px: x, py: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, col: i % 2 ? col : col2, star: i % 7 === 0 });
+    }
+  };
+  for (let i = 0; i < JP.bursts; i++) setTimeout(burst, 150 + i * 300);
+  // 銀色の玉が上から降ってくる
+  for (let i = 0; i < 70; i++) {
+    balls.push({ x: Math.random() * W, y: -20 - Math.random() * H * 1.5, vy: 150 + Math.random() * 250, r: 5 + Math.random() * 4 });
+  }
+
+  const t0 = performance.now();
+  let last = t0, raf = 0, ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true; cancelAnimationFrame(raf);
+    box.classList.add('out');
+    setTimeout(() => box.remove(), 350);
+  };
+  box.addEventListener('pointerdown', end);
+
+  const star = (x, y, r) => {
+    g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const rr = k % 2 ? r * 0.45 : r, a = k * Math.PI / 5 - Math.PI / 2;
+      k ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    g.closePath(); g.fill();
+  };
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const el = now - t0;
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(10,0,25,0.55)';
+    g.fillRect(0, 0, W, H);
+
+    // 回る光の帯(色はゆっくり変わる。明るさの点滅はしない)
+    const cx = W / 2, cy = H * 0.42, R = Math.hypot(W, H);
+    const rot = el / 1000 * 1.2;
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 16; k++) {
+      const a = rot + k * Math.PI / 8;
+      g.fillStyle = `hsla(${(k * 45 + el / 8) % 360},100%,55%,0.16)`;
+      g.beginPath(); g.moveTo(cx, cy);
+      g.arc(cx, cy, R, a, a + Math.PI / 16); g.closePath(); g.fill();
+    }
+    // 真ん中の光
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * 0.5);
+    glow.addColorStop(0, 'rgba(255,240,150,0.35)'); glow.addColorStop(1, 'rgba(255,240,150,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+
+    // 花火
+    for (const p of parts) {
+      if (p.life <= 0) continue;
+      p.px = p.x; p.py = p.y;
+      p.vy += 140 * dt; p.vx *= 0.985; p.vy *= 0.985;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt / 1.6;
+      g.globalAlpha = Math.max(0, p.life);
+      g.strokeStyle = p.col; g.fillStyle = p.col; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(p.px - (p.x - p.px) * 2, p.py - (p.y - p.py) * 2); g.lineTo(p.x, p.y); g.stroke();
+      if (p.star) star(p.x, p.y, 6);
+    }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    // 銀の玉
+    for (const b of balls) {
+      b.vy += 300 * dt; b.y += b.vy * dt;
+      if (b.y > H + 20) continue;
+      const gr = g.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.35, 1, b.x, b.y, b.r);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#c9ced6'); gr.addColorStop(1, '#4c535e');
+      g.fillStyle = gr;
+      g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+    }
+    if (el < JP.ms) raf = requestAnimationFrame(frame); else end();
+  }
+  raf = requestAnimationFrame(frame);
+}
+
+/* ----- 結果発表(カットイン → 結果 → 20回転以上なら当たり風の演出) ----- */
+function playTapSound() {
+  if (!settings.sound || !audioCtx) return;
+  tone('square', 660, 990, audioCtx.currentTime + 0.01, 0.08, 0.05);
+}
+function playRevealSound(g) {
+  if (!settings.sound || !audioCtx) return;
+  const t = audioCtx.currentTime + 0.05;
+  tone('sawtooth', 300, 1200, t, 0.35, 0.05);            // 「しゅいーん」と幕が入る音
+  if (g === 'A' || g === 'B') {
+    [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, t + 0.45 + i * 0.09, 0.2, 0.05));
+  } else if (g === 'C') {
+    [523, 523].forEach((f, i) => tone('triangle', f, f, t + 0.45 + i * 0.18, 0.18, 0.06));
+  } else {
+    tone('sawtooth', 330, 110, t + 0.45, 0.7, 0.06);      // 「ぷぅ〜ん」と下がる音
+  }
+}
+function revealResult(lo, hi) {
+  const r = $('result');
+  const g = lastEval ? gradeOf((lo + hi) / 2, borderNow().value) : 'C';
+  const level = fxLevel();
+  const after = () => {
+    r.classList.remove('pop'); void r.offsetWidth;
+    if (level !== 'off') r.classList.add('pop');
+    r.scrollIntoView({ behavior: level === 'big' ? 'smooth' : 'auto', block: 'start' });
+    if (lo >= FIREWORKS_MIN) setTimeout(() => fireworks(lo, hi), level === 'big' ? 400 : 0);
+  };
+  playRevealSound(g);
+  if (level !== 'big') { after(); return; }
+  const c = document.createElement('div');
+  c.className = 'cutin';
+  c.style.setProperty('--gc', GRADES[g].color);
+  c.innerHTML = `<div class="band"></div><div class="ct">結果発表!!<b>${g}</b></div>`;
+  document.body.appendChild(c);
+  setTimeout(() => { c.remove(); after(); }, 1100);
+}
+
+/* ----- 最初に開いた時の同意画面 ----- */
+const CONSENT_KEY = 'pachi-consent-v1';
+function initConsent() {
+  let agreed = false;
+  try { agreed = localStorage.getItem(CONSENT_KEY) === '1'; } catch (e) {}
+  const box = $('consent');
+  if (!agreed) { box.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+  $('agreeBtn').addEventListener('click', () => {
+    try { localStorage.setItem(CONSENT_KEY, '1'); } catch (e) {}
+    box.classList.add('hidden');
+    document.body.style.overflow = '';
+    unlockAudio(); playTapSound();
+  });
+}
+
+// 控えめな演出(動きを減らす設定の端末など): 文字が出て、ゆっくり消えるだけ
+function showSmallCutIn(lo, hi) {
+  const d = document.createElement('div');
+  d.className = 'jpMini';
+  d.innerHTML = `<b>超・回転予報</b><br>${lo}〜${hi}回転<br><small>※計算による推定値です</small>`;
+  document.body.appendChild(d);
+  d.addEventListener('pointerdown', () => d.remove());
+  setTimeout(() => d.remove(), 2600);
+}
+
+function renderCompare() {
+  const eb = document.getElementById('evalBox');
+  if (eb && lastEval) eb.innerHTML = evalHtml();
+  const u = document.getElementById('unitLbl');
+  if (u && lastRange) u.textContent = unitLabel();
+  const u1 = document.getElementById('oneYen');
+  if (u1 && lastRange) u1.innerHTML = mstate.lend === 1 ? `1円パチンコの千円あたりでは 約${lastRange[0] * 4}〜${lastRange[1] * 4}回転` : '';
+}
+
+function bindMachines() {
+  const inp = $('mName'), sug = $('mSugg');
+  inp.value = mstate.name;
+  const showSugg = () => {
+    const list = searchMachines(inp.value).slice(0, 30);
+    if (!list.length) {
+      sug.innerHTML = `<div style="color:#888;cursor:default">見つかりません。「自分の機種を追加」で追加できます。</div>`;
+    } else {
+      sug.innerHTML = list.map(m => `<div data-name="${esc(m.name)}" class="${m.mine ? 'mine' : ''}">${esc(m.name)}<small>ボーダー ${m.border.toFixed(1)}</small></div>`).join('');
+    }
+    sug.classList.remove('hidden');
+  };
+  inp.addEventListener('focus', showSugg);
+  inp.addEventListener('input', () => { mstate.name = inp.value; saveMachines(); showSugg(); renderMachineInfo(); });
+  inp.addEventListener('blur', () => setTimeout(() => sug.classList.add('hidden'), 150));
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { inp.blur(); } });
+  // 候補を押した時(指を離す前に入力欄のフォーカスが外れないよう pointerdown で受ける)
+  sug.addEventListener('pointerdown', e => {
+    const d = e.target.closest('div[data-name]');
+    if (!d) return;
+    e.preventDefault();
+    inp.value = mstate.name = d.dataset.name;
+    saveMachines();
+    sug.classList.add('hidden');
+    inp.blur();
+    renderMachineInfo();
+  });
+  $('mClear').addEventListener('click', () => {
+    inp.value = mstate.name = ''; saveMachines(); renderMachineInfo(); inp.focus();
+  });
+  $('mLend').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    mstate.lend = +b.dataset.v; saveMachines(); renderMachineInfo();
+  });
+  $('mRate').addEventListener('change', () => { mstate.rate = $('mRate').value; saveMachines(); renderMachineInfo(); });
+  $('mManualOn').addEventListener('change', () => {
+    mstate.manualOn = $('mManualOn').checked; saveMachines(); renderMachineInfo();
+    if (mstate.manualOn) $('mManual').focus();
+  });
+  $('mManual').addEventListener('input', () => { mstate.manual = $('mManual').value; saveMachines(); renderMachineInfo(); });
+  $('addBtn').addEventListener('click', () => {
+    const name = $('addName').value.trim(), kana = $('addKana').value.trim();
+    const border = parseFloat($('addBorder').value);
+    if (!name) { alert('機種名を入れてください。'); return; }
+    if (!isFinite(border) || border < 5 || border > 60) { alert('ボーダーは 5〜60 の数字で入れてください(例: 18.0)。'); return; }
+    const same = mstate.mine.findIndex(m => normKana(m.name) === normKana(name));
+    const item = { name, kana, border: Math.round(border * 10) / 10 };
+    if (same >= 0) mstate.mine[same] = item; else mstate.mine.push(item);
+    mstate.name = name; inp.value = name;
+    $('addName').value = $('addKana').value = $('addBorder').value = '';
+    saveMachines(); renderMachineInfo();
+  });
+  $('mineList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]');
+    if (!b) return;
+    const m = mstate.mine[+b.dataset.i];
+    if (m && confirm(`「${m.name}」を削除しますか?`)) {
+      mstate.mine.splice(+b.dataset.i, 1); saveMachines(); renderMachineInfo();
+    }
+  });
+  // 機種データのファイルが読み込めなかった時の案内
+  if (!Array.isArray(window.MACHINES)) {
+    const p = document.createElement('p');
+    p.className = 'sub'; p.style.color = '#a05a00';
+    p.textContent = '機種データ(machines.js)が読み込めませんでした。index.html と同じ場所に machines.js があるか確認してください。自分で追加した機種と、ボーダーの手入力は使えます。';
+    $('machineBox').appendChild(p);
+  }
+  renderMachineInfo();
+}
+
+/* ===== 設定 ===== */
+function bindSettings() {
+  $('corr').value = settings.corr.toFixed(2);
+  $('headMm').value = settings.headMm.toFixed(1);
+  $('fxLevel').value = settings.fxLevel || 'auto';
+  $('fxLevel').addEventListener('change', () => { settings.fxLevel = $('fxLevel').value; save(); });
+  $('soundOn').checked = !!settings.sound;
+  $('soundOn').addEventListener('change', () => { settings.sound = $('soundOn').checked; save(); unlockAudio(); });
+  // 計算ボタンを押した時に、音の準備をしておく
+  ['runBtn', 'photoRunBtn'].forEach(id => $(id).addEventListener('pointerdown', () => { unlockAudio(); playTapSound(); }));
+  $('corr').addEventListener('change', () => {
+    const v = parseFloat($('corr').value);
+    settings.corr = isFinite(v) && v > 0 ? clamp(v, 0.1, 5) : 1;
+    $('corr').value = settings.corr.toFixed(2);
+    markStale(); save();
+  });
+  $('headMm').addEventListener('change', () => {
+    const v = parseFloat($('headMm').value);
+    settings.headMm = isFinite(v) ? clamp(v, 1, 6) : DEFAULTS.headMm;
+    $('headMm').value = settings.headMm.toFixed(1);
+    photo.aim = null; photo.dirty = true;
+    save(); drawPhoto(); if (photo.img) updatePhotoStatus();
+  });
+  $('resetBtn').addEventListener('click', () => {
+    if (confirm('お試し用の盤面に戻しますか?(読み込んだ写真の読み取り結果は、「写真から」の画面に残ります)')) {
+      board = presetBoard(); sel = null; prevRange = null; photo.aim = null; photo.dirty = true;
+      markStale(); save(); updateSimSource(); resize();
+    }
+  });
+  $('runBtn').addEventListener('click', () => {
+    if (running) return;
+    if (photoBacked()) {
+      syncPhotoFromBoard();
+      const pr = photoProblems();
+      if (pr.reasons.length) { showCannotJudge(pr); return; }
+    }
+    run(() => { if (photoBacked()) photo.aim = true; drawPhoto(); });
+  });
+}
+
+load();
+loadMachines();
+bindSettings();
+bindMachines();
+initConsent();
+showHints();
+window.addEventListener('resize', () => { resize(); resizePhoto(); });
+setScreen('photo');
+</script>
+</body>
+</html>

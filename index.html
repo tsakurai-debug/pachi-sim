@@ -248,6 +248,15 @@
   .qbox li.warn .m { color: #ffb000; }
   .qbox li.ng .m { color: #ff4f6a; }
   .cant h3 { color: #ff4f6a; }
+  /* 写真を読み込んだ後の手順(枠 → 液晶 → ヘソ) */
+  .stepBox { background: #2a0a3a; border: 2px solid var(--yel); border-radius: 10px; padding: 8px 10px; margin: 8px 0;
+             box-shadow: 0 0 10px rgba(255,212,0,.35); }
+  .stepT { font-size: 14px; color: #fff; line-height: 1.6; }
+  .stepT b { color: var(--yel); }
+  .stepBtns { display: flex; gap: 6px; margin-top: 8px; }
+  .stepBtns button { flex: 1; padding: 10px 4px; font-size: 15px; border-radius: 8px; border: 1px solid var(--line); background: #2a1040; color: #eee; }
+  .stepBtns button.go { flex: 1.6; background: var(--yel); color: #000; font-weight: bold; border-color: var(--yel); }
+  .redo { width: 100%; padding: 10px; font-size: 14px; border-radius: 8px; border: 1px solid var(--line); background: #2a1040; color: #eee; margin: 0 0 8px; }
   /* 注意書き(いつも表示) */
   .rules { background: #2a0010; border: 2px solid var(--red); border-radius: 10px; padding: 10px 12px; margin: 8px 0;
            font-size: 13px; color: #ffe6ea; line-height: 1.65; }
@@ -333,6 +342,14 @@
     <p class="private">写真はこの端末の中だけで処理します。外部には送信しません。</p>
 
     <div id="photoArea" class="hidden">
+      <div class="stepBox hidden" id="stepBox">
+        <div class="stepT" id="stepT"></div>
+        <div class="stepBtns">
+          <button id="stepBack" type="button">戻る</button>
+          <button id="stepSkip" type="button">液晶なし</button>
+          <button id="stepNext" type="button" class="go">次へ</button>
+        </div>
+      </div>
       <div class="canvasBox"><canvas id="photo"></canvas></div>
       <div class="zoom">
         <button id="zoomIn">拡大</button>
@@ -354,6 +371,7 @@
       </div>
       <div class="status" id="hesoStatus"></div>
       <button class="big" id="photoRunBtn">盤面全体で計算する</button>
+      <button class="redo hidden" id="stepRedo" type="button">枠・液晶・ヘソを指定し直す</button>
     </div>
 
     <details>
@@ -472,7 +490,7 @@
   <details>
     <summary>使い方</summary>
     <ul>
-      <li><b>写真から</b>: 「写真を撮る / 選ぶ」で盤面全体の写真を読み込みます。釘の候補(水色)とヘソ釘(赤)が自動で付きます。</li>
+      <li><b>写真から</b>: 「写真を撮る / 選ぶ」で盤面全体の写真を読み込みます。次に、①黄色の枠を盤面に合わせる、②水色の四角を液晶に合わせる、③ヘソをタップする、の3つを行います。枠の中・液晶の外で見つけた釘(水色)と、タップした所のヘソ釘(赤)が付きます。</li>
       <li>「盤面全体で計算する」を押すと、盤面左上の7か所から玉を落として比べ、一番入りやすい位置を<b>赤い丸</b>で示します。</li>
       <li><b>読み取り確認</b>: アプリが写真をどう読み取ったかを、写真の上に重ねて表示します。玉の動き(緑=ヘソに入った玉)も写真の上で見られます。ここで直して「この内容で計算する」を押すと、前回との違いも表示します。</li>
       <li><b>見落とし候補</b>(オレンジの点線の丸): 釘が並んでいる所で1本分空いている場所です。タップすると釘を追加します。</li>
@@ -646,6 +664,7 @@ function setScreen(s) {
   document.querySelectorAll('.simOnly').forEach(x => x.classList.toggle('hidden', s !== 'sim'));
   $('modes').classList.toggle('six', s === 'sim');
   if (s !== 'sim' && (mode === 'wm' || mode === 'yaku')) setMode('move');
+  $('modes').classList.toggle('hidden', s === 'photo' && !!photo.img && photo.step !== 'done');
   if (s === 'sim') { syncBoardFromPhoto(); updateSimSource(); resize(); } else resizePhoto();
 }
 function setMode(m) {
@@ -1622,7 +1641,8 @@ function loadPhoto(src) {
   for (let i = 0, j = 0; i < gray.length; i++, j += 4) {
     gray[i] = 0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2];
   }
-  Object.assign(photo, { id: photo.id + 1, img: c, w, h, gray, cands: [], nails: [], selected: -1, headPx: 0, dirty: true, imgQ: null });
+  Object.assign(photo, { id: photo.id + 1, img: c, w, h, gray, cands: [], nails: [], selected: -1, headPx: 0, dirty: true, imgQ: null, realLike: false,
+    step: 'frame', region: null, regionOk: false, lcd: null, hesoTap: null });
   $('qualityBox').innerHTML = '';
   $('result').style.display = 'none';
   photo.aim = null;
@@ -1633,9 +1653,14 @@ function loadPhoto(src) {
   setTimeout(() => {
     const t0 = performance.now();
     const res = detectNails(gray, w, h);
-    photo.cands = res.cands;
+    const gf = goldFilter(res.cands, data, w, h, res.headPx);
+    photo.cands = gf.cands;
+    photo.realLike = gf.used;
     photo.headPx = res.headPx;
+    photo.region = autoRegion();
+    photo.lcd = autoLcd(photo.region);
     applySensitivity();
+    updateStepUI();
     photo.detectMs = performance.now() - t0;
     photo.imgQ = imageQuality();
     updatePhotoStatus();
@@ -1655,7 +1680,7 @@ const QC = {
   nnOk: 0.7,                      // 近くにほかの釘がある釘の割合
   lineOk: 0.35,                   // 等間隔に並んでいる釘の割合
   extW: 0.3, extH: 0.25,          // 釘が写真の幅・高さの何割に広がっているか
-  gapMin: 3, gapMax: 12,          // 隣の釘までの距離が、釘の頭の何個分か(盤面では約5〜8個分)
+  gapMin: 1.25, gapMax: 12,       // 隣の釘までの距離が、釘の頭の何個分か(本物の盤面の写真では約1.4〜2.5個分。文字ばかりの画像は約1)
   spanMin: 50                     // 釘の広がりの幅が、釘の頭の何個分以上か(盤面全体なら100個分以上)
 };
 const RETAKE_GUIDE = [
@@ -1826,6 +1851,7 @@ function photoProblems() {
   if (q && q.mean < QC.darkNg) reasons.push('写真が暗すぎて、釘を読み取れません');
   const bl = boardLikeness(photo.nails);
   if (!bl.ok) reasons.push('パチンコ台の盤面として読み取れませんでした', ...bl.reasons.map(r => '→ ' + r));
+  else if (photo.step && photo.step !== 'done') reasons.push('先に、写真の上の手順(枠 → 液晶 → ヘソ)を終えてください');
   const noHeso = !hesoInfo(photo.nails);
   if (noHeso) reasons.push('ヘソ(真ん中の下の入賞口)の周りが読み取れませんでした');
   return { reasons, onlyHeso: noHeso && reasons.length === 1 };
@@ -1864,8 +1890,37 @@ function detectNails(gray, w, h) {
       I2[(y + 1) * W1 + x + 1] = I2[y * W1 + x + 1] + s2;
     }
   }
+  // 1回目: すべての大きさで探して、釘の大きさを決める
+  // 2回目: 釘の大きさに近い大きさだけで、もう一度探す
+  //  (大きな光る飾りのそばにある小さな釘が、飾りに負けて消えないようにする)
+  let cands = scanScales(gray, w, h, I, I2, SCALES);
+  if (cands.length === 0) return { cands: [], headPx: 0 };
+  const modeR = pickNailScale(cands);
+  cands = scanScales(gray, w, h, I, I2, SCALES.filter(r => r >= modeR / 1.6 && r <= modeR * 1.6));
+  if (cands.length === 0) return { cands: [], headPx: 0 };
+  cands.sort((a, b) => b.resp - a.resp);
+  const radii = [];
+  for (const c of cands.slice(0, 120)) {
+    const rr = measureRadius(gray, w, h, c.x, c.y, modeR);
+    if (rr) radii.push(rr);
+  }
+  radii.sort((a, b) => a - b);
+  const headPx = radii.length >= 5 ? 2 * radii[radii.length >> 1] : 2.5 * modeR;
+  if (radii.length >= 5) {
+    const hr = headPx / 2;
+    cands = cands.filter(c => {
+      const rr = measureRadius(gray, w, h, c.x, c.y, modeR);
+      return rr && rr > hr * 0.65 && rr < hr * 1.5;
+    });
+  }
+  return { cands, headPx };
+}
+
+// 指定した大きさだけで、まわりより明るい丸い点を探す
+function scanScales(gray, w, h, I, I2, scales) {
+  const W1 = w + 1;
   const best = new Float32Array(w * h), bestR = new Uint8Array(w * h);
-  for (const r of SCALES) {
+  for (const r of scales) {
     const R = 3 * r;
     if (2 * R + 1 > Math.min(w, h) / 2) break;
     const nc = (2 * r + 1) ** 2, ns = (2 * R + 1) ** 2 - nc;
@@ -1907,28 +1962,71 @@ function detectNails(gray, w, h) {
       if (ok) cands.push({ x, y, r: bestR[i], resp: v });
     }
   }
-  if (cands.length === 0) return { cands: [], headPx: 0 };
   cands.sort((a, b) => b.resp - a.resp);
-  const top = cands.slice(0, 300);
-  const hist = {};
-  top.forEach(c => { hist[c.r] = (hist[c.r] || 0) + c.resp; });
-  const modeR = +Object.keys(hist).reduce((a, b) => hist[a] >= hist[b] ? a : b);
-  cands = cands.filter(c => c.r >= modeR / 1.6 && c.r <= modeR * 1.6);
-  const radii = [];
-  for (const c of cands.slice(0, 120)) {
-    const rr = measureRadius(gray, w, h, c.x, c.y, modeR);
-    if (rr) radii.push(rr);
+  return cands;
+}
+
+// 色で絞り込む: 本物の釘の頭は金色(真鍮)か、光って白っぽく写る。
+// 液晶や飾りの点は、青・紫・ピンクなどが多いので外す。
+// (金色の点が少ない写真では、色では絞り込まない)
+const GOLD = { hMin: 15, hMax: 75, sMin: 0.12, whiteV: 170, minGold: 60 };
+function pointColor(data, w, h, x, y, r) {
+  let R = 0, G = 0, B = 0, c = 0;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const xx = Math.round(x) + dx, yy = Math.round(y) + dy;
+    if (xx < 0 || yy < 0 || xx >= w || yy >= h || dx * dx + dy * dy > r * r) continue;
+    const j = (yy * w + xx) * 4;
+    R += data[j]; G += data[j + 1]; B += data[j + 2]; c++;
   }
-  radii.sort((a, b) => a - b);
-  const headPx = radii.length >= 5 ? 2 * radii[radii.length >> 1] : 2.5 * modeR;
-  if (radii.length >= 5) {
-    const hr = headPx / 2;
-    cands = cands.filter(c => {
-      const rr = measureRadius(gray, w, h, c.x, c.y, modeR);
-      return rr && rr > hr * 0.65 && rr < hr * 1.5;
-    });
+  if (!c) return null;
+  R /= c; G /= c; B /= c;
+  const mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+  let hue = 0;
+  if (mx > mn) {
+    if (mx === R) hue = 60 * (((G - B) / (mx - mn)) % 6);
+    else if (mx === G) hue = 60 * ((B - R) / (mx - mn) + 2);
+    else hue = 60 * ((R - G) / (mx - mn) + 4);
   }
-  return { cands, headPx };
+  if (hue < 0) hue += 360;
+  return { h: hue, s: mx ? (mx - mn) / mx : 0, v: mx };
+}
+function goldFilter(cands, data, w, h, headPx) {
+  const r = Math.max(1, Math.round(headPx / 2 * 0.7));
+  const tag = cands.map(c => {
+    const col = pointColor(data, w, h, c.x, c.y, r);
+    if (!col) return 0;
+    if (col.s >= GOLD.sMin && col.h >= GOLD.hMin && col.h <= GOLD.hMax) return 2;   // 金色
+    if (col.s < GOLD.sMin && col.v >= GOLD.whiteV) return 1;                      // 白く光る
+    return 0;
+  });
+  if (tag.filter(t => t === 2).length < GOLD.minGold) return { cands, used: false };
+  const kept = cands.filter((c, i) => tag[i] > 0);
+  // ほとんど外れなかった時は、単純な画像として扱う
+  return { cands: kept, used: kept.length < cands.length * 0.8 };
+}
+
+function pickNailScale(cands) {
+  const rs = [...new Set(cands.map(c => c.r))].sort((a, b) => a - b);
+  let bestR = rs[0], bestS = -1;
+  for (const r of rs) {
+    const g = cands.filter(c => c.r >= r / 1.6 && c.r <= r * 1.6).slice(0, 1500);
+    if (g.length < 5) continue;
+    const CS = 16 * r, grid = new Map();
+    g.forEach(c => { const k = Math.floor(c.x / CS) + ',' + Math.floor(c.y / CS); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); });
+    let score = 0;
+    for (const a of g) {
+      const gx = Math.floor(a.x / CS), gy = Math.floor(a.y / CS);
+      let m = Infinity;
+      for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
+        const arr = grid.get(x + ',' + y);
+        if (arr) for (const b of arr) if (b !== a) m = Math.min(m, Math.hypot(b.x - a.x, b.y - a.y));
+      }
+      // 隣の点までが、点の大きさ(約2.5r)の1.2〜6個分 → 釘の並びらしい
+      if (m >= 3 * r && m <= 15 * r) score += Math.min(a.resp, 3);
+    }
+    if (score > bestS) { bestS = score; bestR = r; }
+  }
+  return bestR;
 }
 
 function sampleGray(gray, w, h, fx, fy) {
@@ -1982,14 +2080,171 @@ function applySensitivity() {
   if (!c.length) { photo.nails = []; drawPhoto(); return; }
   const topN = c.slice(0, 50).map(x => x.resp).sort((a, b) => a - b);
   const ref = topN[topN.length >> 1];
-  const thr = ref * (0.65 - sens * 0.055);
-  photo.nails = c.filter(x => x.resp >= thr).slice(0, 1500).map(x => ({ x: x.x, y: x.y, heso: false }));
+  // 本物の写真では、とても強く光る点(飾り・液晶)が基準を押し上げるので、低めに切る
+  const thr = ref * (0.5 - sens * 0.05);
+  // 盤面の枠の中で、液晶の範囲の外にある点だけを釘にする
+  photo.nails = c.filter(x => x.resp >= thr && inRegion(x) && !inLcd(x)).slice(0, 1500).map(x => ({ x: x.x, y: x.y, heso: false }));
   photo.selected = -1;
-  photo.autoHeso = autoHeso(photo.nails, pxPerMm());
+  photo.autoHeso = false;
+  // ヘソは、タップした所から選ぶ(感度や枠を変えても、同じタップ位置から選び直す)
+  if (photo.step === 'done' && photo.hesoTap) pickHesoAt(photo.hesoTap);
   drawPhoto();
 }
 
+/* ----- 盤面の枠(だ円)と液晶の範囲(四角) ----- */
+// 盤面の遊技部分(ガイドレールの内側)の横幅の目安(mm)。台によって少し違う
+const FRAME_MM = 400;
+function inRegion(p) {
+  const r = photo.region;
+  return !r || ((p.x - r.cx) / r.a) ** 2 + ((p.y - r.cy) / r.b) ** 2 <= 1;
+}
+function inLcd(p) {
+  const l = photo.lcd;
+  return !!l && p.x > l.x0 && p.x < l.x1 && p.y > l.y0 && p.y < l.y1;
+}
+// 枠の初めの位置: 釘らしい点が広がっている所から決める(盤面はだいたい丸いので、縦は横に合わせる)
+function autoRegion() {
+  const c = photo.cands, w = photo.w, h = photo.h;
+  if (c.length < 20) return { cx: w / 2, cy: h * 0.45, a: w * 0.45, b: Math.min(h * 0.42, w * 0.5) };
+  const xs = c.map(p => p.x).sort((a, b) => a - b), ys = c.map(p => p.y).sort((a, b) => a - b);
+  const q = (arr, f) => arr[Math.floor(f * (arr.length - 1))];
+  const x0 = q(xs, 0.03), x1 = q(xs, 0.97), y0 = q(ys, 0.03), y1 = q(ys, 0.97);
+  const a = clamp((x1 - x0) / 2 * 1.04, w * 0.2, w * 0.5);
+  const b = clamp(Math.min((y1 - y0) / 2, a * 1.1), h * 0.15, h * 0.5);
+  const cx = clamp((x0 + x1) / 2, a, w - a), cy = clamp(y0 + b, b, h - b);
+  return { cx, cy, a, b };
+}
+// 液晶の初めの位置: よくある位置(盤面の真ん中より少し上)に置く。ずれていたら指で合わせてもらう
+function autoLcd(r) {
+  if (!r) return null;
+  return { x0: r.cx - r.a * 0.55, x1: r.cx + r.a * 0.55, y0: r.cy - r.b * 0.6, y1: r.cy + r.b * 0.12 };
+}
+
+/* ----- ヘソ: タップした所の左右の釘を選ぶ ----- */
+function pickHesoAt(tp) {
+  const ppm = pxPerMm();
+  photo.nails.forEach(n => { n.heso = false; });
+  const near = photo.nails.map((n, i) => ({ n, i })).filter(o => Math.hypot(o.n.x - tp.x, o.n.y - tp.y) / ppm < 30);
+  let best = null;
+  for (const A of near) for (const B of near) {
+    const a = A.n, b = B.n;
+    if (b.x <= a.x) continue;
+    const d = Math.hypot(b.x - a.x, b.y - a.y) / ppm;           // 釘の中心どうしの距離(mm)
+    const dy = Math.abs(b.y - a.y) / ppm;
+    if (d < 10.5 || d > 17.5 || dy > 3.5) continue;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const ex = Math.abs(mx - tp.x) / ppm, ey = (my - tp.y) / ppm;  // ey<0: タップより上
+    if (ex > 14 || ey < -22 || ey > 10) continue;
+    // タップした所に近く、左右の高さがそろい、幅が普通の台に近いほど良い
+    const score = Math.hypot(ex, ey * 0.6) + 2 * dy + 0.4 * Math.abs(d - 13.5);
+    if (!best || score < best.score) best = { i: A.i, j: B.i, score };
+  }
+  if (!best) return false;
+  photo.nails[best.i].heso = true; photo.nails[best.j].heso = true;
+  return true;
+}
+
+/* ----- 手順の表示(枠 → 液晶 → ヘソ → できあがり) ----- */
+const STEP_TEXT = {
+  frame: '<b>手順1/3 盤面の枠</b><br>黄色のだ円を、盤面(釘が打ってある所。ガラスの内側の丸い所)に合わせてください。白い丸を指で動かすと形が、真ん中の丸で位置が変わります。合ったら「次へ」。',
+  lcd: '<b>手順2/3 液晶の範囲</b><br>水色の四角を、液晶画面と、そのまわりの大きな飾りに合わせてください。四角の中では釘を探しません。四隅の白い丸で形を、真ん中の丸で位置を変えられます。',
+  heso: '<b>手順3/3 ヘソ</b><br>ヘソ(真ん中の下にある入賞口。玉が入ると液晶が回る所)を、指でタップしてください。拡大するとタップしやすくなります。'
+};
+function updateStepUI() {
+  const st = photo.img ? photo.step : null;
+  const inStep = st && st !== 'done';
+  $('stepBox').classList.toggle('hidden', !inStep);
+  if (inStep) {
+    const bl = boardLikeness(photo.nails);
+    $('stepT').innerHTML = STEP_TEXT[st] + (bl.ok ? '' :
+      '<br><span style="color:#ff8fa3">※今の枠の中は、パチンコ台の盤面として読み取れていません(下の「写真の状態」を見てください)。盤面全体を正面から撮った写真か、確かめてください。</span>');
+    $('stepBack').classList.toggle('hidden', st === 'frame');
+    $('stepSkip').classList.toggle('hidden', st !== 'lcd');
+    $('stepNext').classList.toggle('hidden', st === 'heso');
+  }
+  $('photoRunBtn').classList.toggle('hidden', !!inStep);
+  $('photoHint').classList.toggle('hidden', !!inStep);
+  $('stepRedo').classList.toggle('hidden', st !== 'done');
+  $('modes').classList.toggle('hidden', screen === 'photo' && !!inStep);
+  updatePhotoStatus();
+  drawPhoto();
+}
+function goStep(s) {
+  photo.step = s;
+  if (s === 'heso' || s === 'done') photo.regionOk = true;
+  photo.dirty = true; photo.aim = null;
+  applySensitivity();
+  updateStepUI();
+}
+$('stepNext').addEventListener('click', () => goStep(photo.step === 'frame' ? 'lcd' : 'heso'));
+$('stepBack').addEventListener('click', () => goStep(photo.step === 'heso' ? 'lcd' : 'frame'));
+$('stepSkip').addEventListener('click', () => { photo.lcd = null; goStep('heso'); });
+$('stepRedo').addEventListener('click', () => {
+  if (!photo.lcd) photo.lcd = autoLcd(photo.region);
+  photo.hesoTap = null;
+  goStep('frame');
+});
+// ヘソの手順で、写真をタップした時
+function hesoStepTap(ip) {
+  photo.hesoTap = { x: ip.x, y: ip.y };
+  photo.step = 'done';
+  applySensitivity();
+  if (!hesoInfo(photo.nails)) {
+    photo.step = 'heso';
+    photo.hesoTap = null;
+    flashHint('タップした所の近くに、ヘソの左右の釘が見つかりませんでした。拡大して、ヘソの入口をもう一度タップしてください。');
+    drawPhoto();
+    return;
+  }
+  photo.dirty = true;
+  updateStepUI();
+}
+// 枠・液晶の白い丸(つまみ)
+function shapeHandles() {
+  if (photo.step === 'frame' && photo.region) {
+    const r = photo.region;
+    return [['C', r.cx, r.cy], ['L', r.cx - r.a, r.cy], ['R', r.cx + r.a, r.cy], ['T', r.cx, r.cy - r.b], ['B', r.cx, r.cy + r.b]];
+  }
+  if (photo.step === 'lcd' && photo.lcd) {
+    const l = photo.lcd;
+    return [['C', (l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2], ['TL', l.x0, l.y0], ['TR', l.x1, l.y0], ['BL', l.x0, l.y1], ['BR', l.x1, l.y1]];
+  }
+  return [];
+}
+function shapeHit(ip) {
+  const tol = 26 / photo.view.s;
+  let best = null, bd = tol;
+  for (const [k, x, y] of shapeHandles()) {
+    const d = Math.hypot(x - ip.x, y - ip.y);
+    if (d < bd) { bd = d; best = k; }
+  }
+  return best;
+}
+function moveShape(k, ip, start) {
+  const W = photo.w, H = photo.h, x = clamp(ip.x, 0, W), y = clamp(ip.y, 0, H);
+  if (photo.step === 'frame') {
+    const r = photo.region;
+    if (k === 'C') { r.cx = start.cx + (ip.x - start.px); r.cy = start.cy + (ip.y - start.py); }
+    else if (k === 'L' || k === 'R') r.a = Math.max(20, Math.abs(x - r.cx));
+    else r.b = Math.max(20, Math.abs(y - r.cy));
+  } else {
+    const l = photo.lcd, MIN = 10;
+    if (k === 'C') {
+      const w = l.x1 - l.x0, h = l.y1 - l.y0;
+      l.x0 = start.x0 + (ip.x - start.px); l.y0 = start.y0 + (ip.y - start.py); l.x1 = l.x0 + w; l.y1 = l.y0 + h;
+    } else {
+      if (k[1] === 'L') l.x0 = Math.min(x, l.x1 - MIN); else l.x1 = Math.max(x, l.x0 + MIN);
+      if (k[0] === 'T') l.y0 = Math.min(y, l.y1 - MIN); else l.y1 = Math.max(y, l.y0 + MIN);
+    }
+  }
+}
+
 // ヘソ釘を自動で選ぶ
+// ヘソのありそうな高さ(釘の範囲の上から何割の所か)
+//   real … 本物の写真(金色の釘が多い)。盤面の下の皿やボタンも範囲に入るので、下の端は選ばない
+//   plain … 作り物・単純な画像
+const HESO_Y = { real: { target: 0.7, max: 0.85 }, plain: { target: 0.8, max: 1.01 } };
+const hesoY = () => photo.realLike ? HESO_Y.real : HESO_Y.plain;
 function autoHeso(nails, ppm) {
   if (nails.length < 10) return false;
   const bd = nailBounds(nails);
@@ -2005,6 +2260,8 @@ function autoHeso(nails, ppm) {
       if (dmm < 12 || dmm > 15.5 || Math.abs(b.y - a.y) / ppm > 1.5) continue;
       const xc = (a.x + b.x) / 2, yc = (a.y + b.y) / 2;
       if (Math.abs(xc - cX) > 0.2 * W) continue;
+      // 本物の写真では、盤面の下の皿やボタンも釘の範囲に入るので、下の端の方は選ばない
+      if ((yc - bd.minY) / H > hesoY().max) continue;
       let blocked = false;
       for (let k = 0; k < nails.length && !blocked; k++) {
         if (k === i || k === j) continue;
@@ -2012,7 +2269,7 @@ function autoHeso(nails, ppm) {
         if (n.x > a.x + ppm && n.x < b.x - ppm && n.y > yc - 3 * ppm && n.y < yc + 12 * ppm) blocked = true;
       }
       if (blocked) continue;
-      const score = Math.abs(xc - cX) / W * 2 + 0.3 * Math.abs((yc - bd.minY) / H - 0.8)
+      const score = Math.abs(xc - cX) / W * 2 + 0.3 * Math.abs((yc - bd.minY) / H - hesoY().target)
         + 0.06 * Math.abs(dmm - 2 * NAIL_R - 11.8);
       if (!best || score < best.score) best = { i, j, score };
     }
@@ -2030,7 +2287,7 @@ function findMissingHesoPartner(nails, ppm, bd) {
   const hr = photo.headPx / 2;
   let best = null;
   for (const a of nails) {
-    if (a.y < bd.minY + 0.5 * H || Math.abs(a.x - cX) > 0.2 * W) continue;
+    if (a.y < bd.minY + 0.5 * H || a.y > bd.minY + hesoY().max * H || Math.abs(a.x - cX) > 0.2 * W) continue;
     for (const side of [-1, 1]) {
       for (let dmm = 12; dmm <= 15.5; dmm += 0.5) {
         for (const dymm of [-1, 0, 1]) {
@@ -2047,7 +2304,7 @@ function findMissingHesoPartner(nails, ppm, bd) {
           if (Math.abs(xc - cX) > 0.2 * W) continue;
           const x1 = Math.min(a.x, mx), x2 = Math.max(a.x, mx);
           if (nails.some(n => n !== a && n.x > x1 + ppm && n.x < x2 - ppm && n.y > yc - 3 * ppm && n.y < yc + 12 * ppm)) continue;
-          const score = Math.abs(xc - cX) / W * 2 + 0.3 * Math.abs((yc - bd.minY) / H - 0.8) + 0.2 * Math.abs(rr - hr) / hr
+          const score = Math.abs(xc - cX) / W * 2 + 0.3 * Math.abs((yc - bd.minY) / H - hesoY().target) + 0.2 * Math.abs(rr - hr) / hr
             + 0.06 * Math.abs(Math.hypot(mx - a.x, my - a.y) / ppm - 2 * NAIL_R - 11.8);
           if (!best || score < best.score) best = { a, x: mx, y: my, score };
         }
@@ -2067,9 +2324,19 @@ $('sizeAdj').addEventListener('input', () => {
   drawPhoto(); updatePhotoStatus();
 });
 
+// 写真の1mmが何ピクセルか。
+// 釘の頭の大きさ(約3mm)と、盤面の枠の横幅(約400mm)の両方から決める。
+// 本物の写真では頭の写り方がばらつくので、2つが大きく違う時は枠の方を使う。
 function pxPerMm() {
   const head = photo.headPx || 10;
-  return head / settings.headMm * (+$('sizeAdj').value / 100);
+  const byHead = head / settings.headMm;
+  let v = byHead;
+  if (photo.regionOk && photo.region) {
+    const byFrame = 2 * photo.region.a / FRAME_MM;
+    const k = byHead / byFrame;
+    v = (k > 0.7 && k < 1.4) ? Math.sqrt(byHead * byFrame) : byFrame;
+  }
+  return v * (+$('sizeAdj').value / 100);
 }
 
 function setStatus(msg, warn) {
@@ -2092,13 +2359,18 @@ function updatePhotoStatus() {
     el.classList.add('warn');
     return;
   }
+  if (photo.step && photo.step !== 'done') {
+    el.textContent = '上の手順(枠 → 液晶 → ヘソ)を終えると、計算できるようになります。';
+    el.classList.remove('warn');
+    return;
+  }
   if (!h) {
     el.textContent = 'ヘソ釘がまだ決まっていません。「ヘソ釘」を押して、ヘソの左右の釘を2本タップしてください。';
     el.classList.add('warn');
     return;
   }
   const gapMm = h.dist / pxPerMm() - NAIL_R * 2;
-  let msg = (photo.autoHeso ? 'ヘソ釘を自動で選びました(赤色)。違っていたら「ヘソ釘」で直してください。' : '')
+  let msg = (photo.hesoTap ? 'タップした所から、ヘソ釘を選びました(赤色)。違っていたら「ヘソ釘」で直してください。' : '')
     + `ヘソの幅: 約${gapMm.toFixed(1)}mm(玉は11mm)`;
   let warn = false;
   if (gapMm < 9 || gapMm > 15) {
@@ -2160,6 +2432,7 @@ function drawPhoto() {
   pctx.setTransform(dpr * v.s, 0, 0, dpr * v.s, dpr * v.tx, dpr * v.ty);
   pctx.drawImage(photo.img, 0, 0);
   const px = 1 / v.s;
+  drawShapes(px);
 
   // 読み取り確認の画面で置いた風車・役物も表示する
   if (photoBacked()) {
@@ -2223,6 +2496,40 @@ function drawPhoto() {
   }
 }
 
+// 盤面の枠(外は暗くする)と液晶の範囲、手順中は白い丸(つまみ)を描く
+function drawShapes(px) {
+  const r = photo.region, l = photo.lcd, st = photo.step;
+  if (r) {
+    pctx.save();
+    pctx.beginPath();
+    pctx.rect(-photo.w, -photo.h, photo.w * 3, photo.h * 3);
+    pctx.ellipse(r.cx, r.cy, r.a, r.b, 0, 0, Math.PI * 2);
+    pctx.fillStyle = st === 'frame' ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.6)';
+    pctx.fill('evenodd');
+    pctx.restore();
+    pctx.strokeStyle = '#ffd400'; pctx.lineWidth = (st === 'frame' ? 3 : 1.5) * px;
+    pctx.beginPath(); pctx.ellipse(r.cx, r.cy, r.a, r.b, 0, 0, Math.PI * 2); pctx.stroke();
+  }
+  if (l) {
+    pctx.fillStyle = st === 'lcd' ? 'rgba(0,200,255,0.25)' : 'rgba(0,0,0,0.5)';
+    pctx.fillRect(l.x0, l.y0, l.x1 - l.x0, l.y1 - l.y0);
+    pctx.strokeStyle = '#3cf'; pctx.lineWidth = (st === 'lcd' ? 3 : 1.5) * px;
+    pctx.strokeRect(l.x0, l.y0, l.x1 - l.x0, l.y1 - l.y0);
+    if (st !== 'lcd') {
+      pctx.fillStyle = '#9ef'; pctx.font = `bold ${13 * px}px sans-serif`; pctx.textAlign = 'center';
+      pctx.fillText('液晶(釘を探さない)', (l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2);
+    }
+  }
+  if (st === 'heso' && photo.hesoTap === null) {
+    // 何もしない(タップ待ち)
+  }
+  for (const [k, x, y] of shapeHandles()) {
+    pctx.beginPath(); pctx.arc(x, y, (k === 'C' ? 11 : 9) * px, 0, Math.PI * 2);
+    pctx.fillStyle = k === 'C' ? 'rgba(255,212,0,0.9)' : '#fff'; pctx.fill();
+    pctx.strokeStyle = '#000'; pctx.lineWidth = 2 * px; pctx.stroke();
+  }
+}
+
 function screenPos(e) {
   const r = pcan.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -2257,7 +2564,14 @@ pcan.addEventListener('pointerdown', e => {
   }
   if (ptrs.size > 2) return;
   const ip = toImg(sp);
-  const i = photoHit(ip);
+  // 枠・液晶の手順: 白い丸をつかんだら形を変える
+  const hk = (photo.step === 'frame' || photo.step === 'lcd') ? shapeHit(ip) : null;
+  if (hk) {
+    const r = photo.region || {}, l = photo.lcd || {};
+    pdrag = { type: 'shape', k: hk, start: { px: ip.x, py: ip.y, cx: r.cx, cy: r.cy, x0: l.x0, y0: l.y0 } };
+    return;
+  }
+  const i = photo.step === 'done' ? photoHit(ip) : -1;
   if (mode === 'move' && i >= 0) {
     pdrag = { type: 'nail', idx: i };
     photo.selected = i;
@@ -2282,6 +2596,12 @@ pcan.addEventListener('pointermove', e => {
     return;
   }
   if (!pdrag) return;
+  if (pdrag.type === 'shape') {
+    moveShape(pdrag.k, toImg(sp), pdrag.start);
+    pdrag.changed = true;
+    drawPhoto();
+    return;
+  }
   if (pdrag.type === 'nail') {
     const ip = toImg(sp);
     const n = photo.nails[pdrag.idx];
@@ -2302,7 +2622,11 @@ function photoUp(e) {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
   if (pinch) { if (ptrs.size < 2) pinch = null; pdrag = null; return; }
-  if (pdrag && pdrag.type === 'pan' && !pdrag.moved && e.type === 'pointerup') photoTap(pdrag.ip, pdrag.idx);
+  if (pdrag && pdrag.type === 'shape' && pdrag.changed) { applySensitivity(); updateStepUI(); }   // 枠の中の釘を数え直す
+  if (pdrag && pdrag.type === 'pan' && !pdrag.moved && e.type === 'pointerup') {
+    if (photo.step === 'heso') hesoStepTap(pdrag.ip);
+    else if (photo.step === 'done' || !photo.step) photoTap(pdrag.ip, pdrag.idx);
+  }
   pdrag = null;
 }
 pcan.addEventListener('pointerup', photoUp);
@@ -2365,6 +2689,8 @@ function photoToBoard(prev) {
   pts.forEach(p => { p.x += ox; p.y += oy; });
   const map = { cx, cy, co, si, ppm, ox, oy };
   const nb = newBoard({ w: maxX - minX + 50, h: maxY - minY + 75, nails: pts, map, photoId: photo.id });
+  nb.lcdKey = photo.lcd ? JSON.stringify(photo.lcd) : '';
+  const sameLcd = prev && prev.photoId === photo.id && prev.lcdKey === nb.lcdKey;
   if (prev && prev.map && prev.photoId === photo.id) {
     // 前の盤面の位置 → 写真 → 新しい盤面の位置
     const re = (x, y) => photoToBoardPoint(map, ...Object.values(boardToPhoto(prev.map, x, y)));
@@ -2380,6 +2706,14 @@ function photoToBoard(prev) {
       const c = re(prev.frame.cx, prev.frame.cy);
       nb.frame = { cx: c.x, cy: c.y, a: prev.frame.a * k, b: prev.frame.b * k };
     }
+  }
+  // 液晶の範囲を、玉が通れない壁(だ円)にする
+  // (同じ液晶の範囲のまま、読み取り確認の画面で壁を直していたら、そちらを使う)
+  if (photo.lcd && !sameLcd) {
+    const l = photo.lcd;
+    const c = photoToBoardPoint(map, (l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2);
+    nb.frame = { cx: c.x, cy: c.y, a: (l.x1 - l.x0) / 2 / ppm, b: (l.y1 - l.y0) / 2 / ppm };
+    nb.frameMode = 'manual';
   }
   return nb;
 }

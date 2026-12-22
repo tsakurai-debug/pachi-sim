@@ -85,35 +85,15 @@
   .small-btn { padding: 8px 12px; font-size: 14px; border-radius: 8px; border: 1px solid #bbb; background: #fff; margin: 4px 4px 4px 0; }
   ul { padding-left: 20px; font-size: 14px; }
   .hidden { display: none !important; }
-  /* 機種とボーダー */
+  /* ボーダー */
   .machine { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
   .machine h2 { font-size: 16px; margin: 0 0 6px; }
   .mrow { margin: 8px 0; }
-  .mrow > .lbl { font-size: 13px; color: #555; display: block; margin-bottom: 2px; }
-  .nameBox { position: relative; }
-  .nameBox input { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #bbb; border-radius: 8px; }
-  .nameBox .clear { position: absolute; right: 6px; top: 6px; border: 0; background: #eee; border-radius: 6px; padding: 5px 9px; font-size: 14px; }
-  .sugg { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; border: 1px solid #bbb;
-          border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.15); max-height: 260px; overflow-y: auto; }
-  .sugg div { padding: 10px; font-size: 15px; border-bottom: 1px solid #eee; cursor: pointer; }
-  .sugg div:last-child { border-bottom: 0; }
-  .sugg div small { color: #888; margin-left: 6px; }
-  .sugg div.mine::after { content: '自分で追加'; font-size: 11px; color: #2d5f8b; border: 1px solid #2d5f8b; border-radius: 4px; padding: 0 4px; margin-left: 6px; }
-  .seg { display: flex; border: 1px solid #2d5f8b; border-radius: 8px; overflow: hidden; }
-  .seg button { flex: 1; padding: 9px 4px; font-size: 14px; border: 0; background: #fff; color: #2d5f8b; }
-  .seg button.on { background: #2d5f8b; color: #fff; font-weight: bold; }
-  .machine select { width: 100%; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid #bbb; background: #fff; }
   .borderInfo { background: #f3f7fb; border: 1px solid #c9d9ea; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
   .borderInfo.warn { background: #fffaf0; border-color: #e0a000; }
   .borderInfo b.num { font-size: 20px; color: #2d5f8b; }
   .manual { display: flex; align-items: center; gap: 8px; font-size: 14px; flex-wrap: wrap; }
   .manual input[type=number] { width: 90px; font-size: 16px; padding: 4px; }
-  .mine-list { font-size: 14px; margin: 6px 0 0; padding: 0; list-style: none; }
-  .mine-list li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid #eee; }
-  .mine-list li span { flex: 1; }
-  .mine-list li button { padding: 4px 10px; font-size: 13px; border-radius: 6px; border: 1px solid #c88; background: #fff; color: #a33; }
-  .addForm input[type=text] { width: 100%; font-size: 16px; padding: 8px; border: 1px solid #bbb; border-radius: 8px; margin: 4px 0; }
-  .addForm input[type=number] { width: 90px; font-size: 16px; padding: 4px; }
   .cmp { background: #f3f7fb; border: 1px solid #c9d9ea; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
   .cmp.warn { background: #fffaf0; border-color: #e0a000; }
   /* 評価 */
@@ -221,21 +201,9 @@
   input[type=number], input[type=text], select { background: #120020; color: #fff; border: 1px solid #7a4a9a; }
   .machine { background: var(--card); border: 2px solid var(--pur); box-shadow: 0 0 10px rgba(176,77,255,.35); }
   .machine h2 { color: var(--yel); }
-  .mrow > .lbl { color: var(--sub); }
-  .nameBox input { background: #120020; color: #fff; border-color: #7a4a9a; }
-  .nameBox .clear { background: #3a1a55; color: #fff; }
-  .sugg { background: #22093a; border-color: var(--pur); }
-  .sugg div { border-bottom-color: #3a2050; }
-  .sugg div small { color: #b9a5d6; }
-  .sugg div.mine::after { color: #9fd0ff; border-color: #9fd0ff; }
-  .seg { border-color: var(--red); }
-  .seg button { background: #1a0628; color: #ffd0dc; }
-  .seg button.on { background: linear-gradient(90deg, var(--red), var(--pur)); color: #fff; }
   .borderInfo, .cmp { background: #14183a; border-color: #4a5bd0; color: var(--txt); }
   .borderInfo.warn, .cmp.warn { background: #33220a; border-color: #ffb000; }
   .borderInfo b.num { color: #7fd4ff; }
-  .mine-list li { border-bottom-color: #3a2050; }
-  .mine-list li button { background: #2a0a14; color: #ff8fa3; border-color: #a33; }
   .grade { background: #12001c; box-shadow: 0 0 14px var(--gc); }
   .grade .gl { text-shadow: 0 0 12px var(--gc), 2px 2px 0 #000; }
   .evalRow .ev { background: #2a1040; }
@@ -413,47 +381,15 @@
     <button class="big" id="runBtn">この内容で計算する</button>
   </section>
 
-  <!-- ===== 機種とボーダー(どちらの画面でも使う) ===== -->
-  <section class="machine" id="machineBox">
-    <h2>機種とボーダー</h2>
-    <div class="mrow">
-      <span class="lbl">機種名(ひらがな・カタカナ・名前の一部でも探せます)</span>
-      <div class="nameBox">
-        <input type="text" id="mName" placeholder="例: さくら" autocomplete="off">
-        <button class="clear" id="mClear" type="button">消す</button>
-        <div class="sugg hidden" id="mSugg"></div>
-      </div>
-    </div>
-    <div class="mrow">
-      <span class="lbl">貸玉(1玉の値段)</span>
-      <div class="seg" id="mLend">
-        <button data-v="4" class="on">4円パチンコ</button>
-        <button data-v="1">1円パチンコ</button>
-      </div>
-    </div>
-    <div class="mrow">
-      <span class="lbl">換金率(お店で玉を景品に交換する時の割合)</span>
-      <select id="mRate"></select>
-    </div>
-    <div class="mrow">
-      <div class="borderInfo" id="mInfo"></div>
-    </div>
+  <!-- ===== ボーダー(どちらの画面でも使う) ===== -->
+  <section class="machine" id="borderBox">
+    <h2>ボーダー</h2>
     <div class="mrow manual">
-      <label><input type="checkbox" id="mManualOn"> ボーダーを自分で入力する</label>
-      <input type="number" id="mManual" step="0.1" min="5" max="60" placeholder="18.0" disabled>
+      <label for="mBorder">千円(250玉)あたり</label>
+      <input type="number" id="mBorder" inputmode="decimal" step="0.1" min="5" max="60" placeholder="例: 18.0">
       <span>回転</span>
     </div>
-    <details id="mineBox" style="margin:6px 0 0;padding:6px 10px">
-      <summary>自分の機種を追加・削除する</summary>
-      <div class="addForm">
-        <input type="text" id="addName" placeholder="機種名">
-        <input type="text" id="addKana" placeholder="読み方(ひらがな・なくてもOK)">
-        <label style="font-size:14px">4円・等価のボーダー <input type="number" id="addBorder" step="0.1" min="5" max="60" placeholder="18.0"> 回転</label>
-        <button class="small-btn" id="addBtn" type="button">この機種を追加する</button>
-        <p class="private" style="margin-top:4px">追加した機種は、この端末の中だけに保存されます。</p>
-      </div>
-      <ul class="mine-list" id="mineList"></ul>
-    </details>
+    <div class="borderInfo warn hidden" id="mInfo"></div>
   </section>
 
   <div class="bar" id="bar"><div></div></div>
@@ -499,13 +435,11 @@
       <li><b>壁(紫)</b>: 「動かす」で白い四角の点を動かすと、形を変えられます。オレンジの「ワープ」の印は、ステージへの入口です。壁のふちに沿って動かせます。</li>
       <li><b>削除</b>: 釘・風車・役物をタップすると消えます。</li>
       <li>風車・ステージ・役物は、大まかな形で計算しています。</li>
-      <li><b>機種とボーダー</b>: 機種名を入れると候補が出ます(ひらがな・カタカナ・名前の一部でも探せます)。貸玉と換金率を選ぶと、ボーダーをその条件に直します。機種がない時は、自分で追加するか、ボーダーを手で入力できます。</li>
+      <li><b>ボーダー</b>: 打つ台のボーダー(千円250玉あたりの回転数)を入れると、結果と比べて評価します。入れない時は、仮の基準(20回転)で評価します。</li>
     </ul>
   </details>
 </div>
 
-<!-- 機種データ(ボーダー)。中身は machines.js に書きます -->
-<script src="machines.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1464,6 +1398,9 @@ function setRunning(on) {
   $('bar').style.display = on ? 'block' : 'none';
 }
 
+const RANGE_W = 3;        // 結果に出す幅(回転)
+const EXTRA_MS = 6000;    // ぶれを小さくするために延ばす時間の上限
+
 // 計算: ①落下位置の候補を順番に試す → ②一番よい位置で、改めて多めに計算して回転数を出す
 function run(onDone) {
   const b = board;
@@ -1487,6 +1424,8 @@ function run(onDone) {
   const hits = new Array(P).fill(0), tries = new Array(P).fill(0);
   const HALF = TIME_BUDGET_MS / 2, MIN1 = 150, MIN2 = 500, MAX1 = 3000, MAX2 = 20000;
   let phase = 0, rr = 0, best = -1, k2 = 0, k2s = 0, d2 = 0, t1 = 0, nearN = 0;
+  // 計算のぶれの大きさ(回転数で。90%の範囲の半分)
+  const spread = (k, n) => { const [a, b2] = wilson(k, n); return (b2 - a) / 2 * BALLS_PER_1000 * settings.corr; };
   const t0 = performance.now();
   const bar = $('bar').firstElementChild;
 
@@ -1514,10 +1453,12 @@ function run(onDone) {
         if (r === 2) k2s++;
         if (W.near) nearN++;
         d2++;
-        if ((performance.now() - t1 >= HALF && d2 >= MIN2) || d2 >= MAX2) { done = true; break; }
+        // 結果を狭い幅で出すので、計算のぶれが小さくなるまで玉を落とす(長くてもEXTRA_MSまで延長)
+        const el = performance.now() - t1;
+        if (d2 >= MAX2 || (el >= HALF && d2 >= MIN2 && (el >= HALF + EXTRA_MS || (d2 % 100 === 0 && spread(k2, d2) <= RANGE_W / 2)))) { done = true; break; }
       }
     }
-    bar.style.width = Math.min(100, (performance.now() - t0) / TIME_BUDGET_MS * 100) + '%';
+    bar.style.width = (phase === 0 ? Math.min(50, (performance.now() - t0) / HALF * 50) : Math.min(100, 50 + (performance.now() - t1) / (HALF + EXTRA_MS) * 50)) + '%';
     if (!done) { setTimeout(step, 0); return; }
     finish();
   }
@@ -1532,11 +1473,10 @@ function run(onDone) {
 
     const corr = settings.corr;
     const p = k2 / d2;
-    const [pl, ph] = wilson(k2, d2);
     const toRot = q => BALLS_PER_1000 * q * corr;
-    let lo = Math.floor(toRot(pl) * 0.93);
-    let hi = Math.ceil(toRot(ph) * 1.07);
-    if (hi <= lo) hi = lo + 1;
+    // 真ん中の値から、決まった幅(3回転)で表示する
+    const lo = Math.max(0, Math.round(toRot(p) - RANGE_W / 2));
+    const hi = lo + RANGE_W;
 
     const maxRate = Math.max(...rates.map(x => x.rate), 1e-9);
     const patHtml = rates.map((x, i) => `
@@ -1562,8 +1502,7 @@ function run(onDone) {
     r.style.display = 'block';
     r.innerHTML = `
       <div class="sub">推定回転数</div>
-      <div class="main"><span id="unitLbl">${unitLabel()}</span> ${lo}〜${hi}回転</div>
-      <div class="sub" id="oneYen">${mstate.lend === 1 ? `1円パチンコの千円あたりでは 約${lo * 4}〜${hi * 4}回転` : ''}</div>
+      <div class="main">${UNIT_LABEL} ${lo}〜${hi}回転</div>
       ${prevHtml}
       ${qualityNote()}
       <div id="evalBox">${evalHtml()}</div>
@@ -1582,7 +1521,8 @@ function run(onDone) {
         ${W.stage && k2 ? `(そのうちステージ経由 ${Math.round(k2s / k2 * 100)}%)` : ''} / ヘソの幅: ${h.gap.toFixed(1)}mm<br>
         計算に入れた物: 釘${b.nails.length}本${parts.length ? '、' + parts.join('、') : ''}<br>
         計算した玉の数: ${(tries.reduce((a, c) => a + c, 0) + d2).toLocaleString()}球(${(ms / 1000).toFixed(1)}秒) / 補正値: ${corr.toFixed(2)}<br>
-        <b>※風車・ステージ・役物は、大まかな形で計算しています。</b>
+        <b>※風車・ステージ・役物は、大まかな形で計算しています。</b><br>
+        ※見やすいように3回転の幅で表示しています。実際の回転数は、この幅から外れることがあります。
       </div>
       <div class="caution">計算による推定値です。実際の回転数とは異なります。</div>`;
     revealResult(lo, hi);
@@ -2928,125 +2868,61 @@ $('photoRunBtn').addEventListener('click', () => {
 });
 
 /* =====================================================================
-   機種とボーダー
-   ボーダーは、いつも「250玉あたりの回転数」で扱う(4円なら千円ぶん)。
+   ボーダー(自分で入力した数字と比べる。250玉=4円なら千円ぶんの回転数)
    ===================================================================== */
-const MACHINE_KEY = 'pachi-machines-v1';
-const DEFAULT_BORDER = 20;
-// 換金率。k は「100円ぶんの景品に、等価の何倍の玉がいるか」
-const RATES = [
-  { id: 'eq', k: 1.00, l4: '等価(25玉で100円)',                    l1: '等価(100玉で100円)' },
-  { id: '28', k: 1.12, l4: '非等価: 28玉で100円(1玉 約3.57円)',    l1: '非等価: 112玉で100円(1玉 約0.89円)' },
-  { id: '30', k: 1.20, l4: '非等価: 30玉で100円(1玉 約3.33円)',    l1: '非等価: 120玉で100円(1玉 約0.83円)' },
-  { id: '33', k: 1.32, l4: '非等価: 33玉で100円(1玉 約3.03円)',    l1: '非等価: 132玉で100円(1玉 約0.76円)' }
-];
-// 非等価のボーダーの目安。現金で打つ分は換金率の差がそのまま効き、持ち玉で打つ分は効かないため、
-// 換金率の差の7割くらいが効くとして計算する(例: 等価18回転 → 28玉 約19.5 / 30玉 約20.5 / 33玉 約22)
-const NONEQ_WEIGHT = 0.7;
+const BORDER_KEY = 'pachi-border-v1';
+const DEFAULT_BORDER = 20;               // 入力がない時の仮の基準
+const BORDER_MIN = 5, BORDER_MAX = 60;
+const UNIT_LABEL = '千円(250玉)あたり';
+let borderText = '';                     // 入力欄の中身
+let lastRange = null;                    // 直近の計算結果 [lo, hi](ボーダーとの比べを出し直すため)
 
-const mstate = { name: '', lend: 4, rate: 'eq', manualOn: false, manual: '', mine: [] };
-let lastRange = null;   // 直近の計算結果 [lo, hi](ボーダーとの比べを出し直すため)
-
-function loadMachines() {
+function loadBorder() {
   try {
-    const d = JSON.parse(localStorage.getItem(MACHINE_KEY));
-    if (d) Object.assign(mstate, d, { mine: Array.isArray(d.mine) ? d.mine : [] });
+    borderText = localStorage.getItem(BORDER_KEY) || '';
+    // 前の版で入力したボーダーは引き継ぎ、機種の記録は消す
+    const old = JSON.parse(localStorage.getItem('pachi-machines-v1'));
+    if (old && !borderText && old.manualOn && old.manual) borderText = String(old.manual);
+    localStorage.removeItem('pachi-machines-v1');
   } catch (e) {}
 }
-function saveMachines() {
-  try { localStorage.setItem(MACHINE_KEY, JSON.stringify(mstate)); } catch (e) {}
-}
-
-// 探しやすいように文字をそろえる: 全角英数→半角、カタカナ→ひらがな、大文字→小文字、空白や記号は消す
-function normKana(s) {
-  return String(s || '').normalize('NFKC').toLowerCase()
-    .replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
-    .replace(/[\s()()「」『』【】・,、。.\-_/!?!?]/g, '');
-}
-function allMachines() {
-  const base = (Array.isArray(window.MACHINES) ? window.MACHINES : [])
-    .filter(m => m && m.name && isFinite(+m.border))
-    .map(m => ({ name: String(m.name), kana: m.kana || '', border: +m.border, mine: false }));
-  return base.concat(mstate.mine.map(m => ({ ...m, mine: true })));
-}
-function searchMachines(q) {
-  const list = allMachines();
-  const n = normKana(q);
-  if (!n) return list;
-  const hit = m => normKana(m.name).includes(n) || normKana(m.kana).includes(n);
-  const starts = m => normKana(m.name).startsWith(n) || normKana(m.kana).startsWith(n);
-  return list.filter(hit).sort((a, b) => starts(b) - starts(a));
-}
-function findMachine(name) {
-  const n = normKana(name);
-  if (!n) return null;
-  return allMachines().find(m => normKana(m.name) === n) || null;
-}
-function rateInfo() { return RATES.find(r => r.id === mstate.rate) || RATES[0]; }
-function convertBorder(b) {
-  const r = rateInfo();
-  return b * (1 + (r.k - 1) * NONEQ_WEIGHT);
-}
-function unitLabel() { return mstate.lend === 4 ? '千円(250玉)あたり' : '250玉(250円)あたり'; }
-
-// 今の条件でのボーダー
 function borderNow() {
-  const mv = parseFloat(mstate.manual);
-  if (mstate.manualOn && isFinite(mv) && mv > 0) return { value: mv, source: 'manual' };
-  const m = findMachine(mstate.name);
-  if (m) return { value: convertBorder(m.border), base: m.border, source: 'machine', machine: m };
-  return { value: DEFAULT_BORDER, source: 'default', typed: mstate.name.trim() };
+  const v = parseFloat(borderText);
+  return v >= BORDER_MIN && v <= BORDER_MAX ? { value: v, source: 'manual' } : { value: DEFAULT_BORDER, source: 'default' };
 }
-
-function renderMachineInfo() {
-  const sel = $('mRate');
-  const lab = mstate.lend === 4 ? 'l4' : 'l1';
-  sel.innerHTML = RATES.map(r => `<option value="${r.id}">${r[lab]}</option>`).join('');
-  sel.value = mstate.rate;
-  document.querySelectorAll('#mLend button').forEach(b => b.classList.toggle('on', +b.dataset.v === mstate.lend));
-  $('mManualOn').checked = mstate.manualOn;
-  $('mManual').disabled = !mstate.manualOn;
-  $('mManual').value = mstate.manual;
-
-  const b = borderNow(), el = $('mInfo');
-  const r = rateInfo();
-  let html;
-  if (b.source === 'manual') {
-    html = `ボーダー(自分で入力): <b class="num">${b.value.toFixed(1)}</b>回転 <span class="sub">/ ${unitLabel()}</span>`;
-  } else if (b.source === 'machine') {
-    html = `<b>${esc(b.machine.name)}</b><br>ボーダー: <b class="num">${b.value.toFixed(1)}</b>回転 <span class="sub">/ ${unitLabel()}</span>`;
-    if (r.id !== 'eq') html += `<br><span class="sub">等価のボーダー ${b.base.toFixed(1)}回転を、この換金率に直した目安です。非等価のボーダーは、持ち玉で打つ割合によって変わります。</span>`;
-  } else {
-    const lead = !b.typed ? ''
-      : searchMachines(b.typed).length ? '候補の一覧から機種を選んでください。<br>'
-      : `「${esc(b.typed)}」は登録されていません。下の「自分の機種を追加」で追加できます。<br>`;
-    html = lead
-      + '機種が未登録なので、仮の基準（20回転）で評価しています';
-  }
-  if (mstate.lend === 1) html += '<br><span class="sub">1円パチンコは、4円と比べやすいように250玉あたりの回転数で表示します(千円では約4倍)。</span>';
-  el.innerHTML = html;
-  el.classList.toggle('warn', b.source === 'default');
-
-  $('mineList').innerHTML = mstate.mine.length
-    ? mstate.mine.map((m, i) => `<li><span>${esc(m.name)}(等価 ${(+m.border).toFixed(1)}回転)</span><button data-i="${i}" type="button">削除</button></li>`).join('')
-    : '<li><span class="sub">まだ追加した機種はありません。</span></li>';
+function borderNote() {
+  return borderText.trim() ? `ボーダーは${BORDER_MIN}〜${BORDER_MAX}の数字で入れてください。今は仮の基準(${DEFAULT_BORDER}回転)で評価します。`
+    : `ボーダーが未入力の時は、仮の基準(${DEFAULT_BORDER}回転)で評価します。`;
+}
+function renderBorder() {
+  const none = borderNow().source === 'default';
+  $('mInfo').textContent = none ? borderNote() : '';
+  $('mInfo').classList.toggle('hidden', !none);
   renderCompare();
+}
+function bindBorder() {
+  $('mBorder').value = borderText;
+  $('mBorder').addEventListener('input', () => {
+    borderText = $('mBorder').value;
+    try { localStorage.setItem(BORDER_KEY, borderText); } catch (e) {}
+    renderBorder();
+  });
+  renderBorder();
 }
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// 結果画面の「ボーダーとの比べ」(機種や条件を変えたら、計算し直さずに出し直す)
+// 結果画面の「ボーダーとの比べ」(ボーダーを変えたら、計算し直さずに出し直す)
 function compareHtml(lo, hi) {
   const b = borderNow();
   const mid = (lo + hi) / 2, diff = mid - b.value;
   const where = Math.abs(diff) < 0.5 ? 'ボーダーとほぼ同じ'
     : `ボーダーより 約${Math.abs(diff).toFixed(1)}回転 ${diff > 0 ? '上' : '下'}`;
-  const name = b.source === 'machine' ? esc(b.machine.name) : b.source === 'manual' ? '自分で入力したボーダー' : '仮の基準';
-  let s = `基準: ${name} <b>${b.value.toFixed(1)}回転</b>(${mstate.lend}円・${rateInfo().id === 'eq' ? '等価' : '非等価'})<br>`
+  let s = `基準: ${b.source === 'manual' ? '入力したボーダー' : '仮の基準'} <b>${b.value.toFixed(1)}回転</b><br>`
     + `推定の真ん中 ${mid.toFixed(1)}回転 → <b>${where}</b>`;
-  if (b.source === 'default') s += '<br>機種が未登録なので、仮の基準（20回転）で評価しています';
+  if (b.source === 'default') s += '<br>' + borderNote();
   return `<div class="cmp${b.source === 'default' ? ' warn' : ''}">${s}</div>`;
 }
 /* =====================================================================
@@ -3392,81 +3268,6 @@ function showSmallCutIn(lo, hi) {
 function renderCompare() {
   const eb = document.getElementById('evalBox');
   if (eb && lastEval) eb.innerHTML = evalHtml();
-  const u = document.getElementById('unitLbl');
-  if (u && lastRange) u.textContent = unitLabel();
-  const u1 = document.getElementById('oneYen');
-  if (u1 && lastRange) u1.innerHTML = mstate.lend === 1 ? `1円パチンコの千円あたりでは 約${lastRange[0] * 4}〜${lastRange[1] * 4}回転` : '';
-}
-
-function bindMachines() {
-  const inp = $('mName'), sug = $('mSugg');
-  inp.value = mstate.name;
-  const showSugg = () => {
-    const list = searchMachines(inp.value).slice(0, 30);
-    if (!list.length) {
-      sug.innerHTML = `<div style="color:#888;cursor:default">見つかりません。「自分の機種を追加」で追加できます。</div>`;
-    } else {
-      sug.innerHTML = list.map(m => `<div data-name="${esc(m.name)}" class="${m.mine ? 'mine' : ''}">${esc(m.name)}<small>ボーダー ${m.border.toFixed(1)}</small></div>`).join('');
-    }
-    sug.classList.remove('hidden');
-  };
-  inp.addEventListener('focus', showSugg);
-  inp.addEventListener('input', () => { mstate.name = inp.value; saveMachines(); showSugg(); renderMachineInfo(); });
-  inp.addEventListener('blur', () => setTimeout(() => sug.classList.add('hidden'), 150));
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { inp.blur(); } });
-  // 候補を押した時(指を離す前に入力欄のフォーカスが外れないよう pointerdown で受ける)
-  sug.addEventListener('pointerdown', e => {
-    const d = e.target.closest('div[data-name]');
-    if (!d) return;
-    e.preventDefault();
-    inp.value = mstate.name = d.dataset.name;
-    saveMachines();
-    sug.classList.add('hidden');
-    inp.blur();
-    renderMachineInfo();
-  });
-  $('mClear').addEventListener('click', () => {
-    inp.value = mstate.name = ''; saveMachines(); renderMachineInfo(); inp.focus();
-  });
-  $('mLend').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    mstate.lend = +b.dataset.v; saveMachines(); renderMachineInfo();
-  });
-  $('mRate').addEventListener('change', () => { mstate.rate = $('mRate').value; saveMachines(); renderMachineInfo(); });
-  $('mManualOn').addEventListener('change', () => {
-    mstate.manualOn = $('mManualOn').checked; saveMachines(); renderMachineInfo();
-    if (mstate.manualOn) $('mManual').focus();
-  });
-  $('mManual').addEventListener('input', () => { mstate.manual = $('mManual').value; saveMachines(); renderMachineInfo(); });
-  $('addBtn').addEventListener('click', () => {
-    const name = $('addName').value.trim(), kana = $('addKana').value.trim();
-    const border = parseFloat($('addBorder').value);
-    if (!name) { alert('機種名を入れてください。'); return; }
-    if (!isFinite(border) || border < 5 || border > 60) { alert('ボーダーは 5〜60 の数字で入れてください(例: 18.0)。'); return; }
-    const same = mstate.mine.findIndex(m => normKana(m.name) === normKana(name));
-    const item = { name, kana, border: Math.round(border * 10) / 10 };
-    if (same >= 0) mstate.mine[same] = item; else mstate.mine.push(item);
-    mstate.name = name; inp.value = name;
-    $('addName').value = $('addKana').value = $('addBorder').value = '';
-    saveMachines(); renderMachineInfo();
-  });
-  $('mineList').addEventListener('click', e => {
-    const b = e.target.closest('button[data-i]');
-    if (!b) return;
-    const m = mstate.mine[+b.dataset.i];
-    if (m && confirm(`「${m.name}」を削除しますか?`)) {
-      mstate.mine.splice(+b.dataset.i, 1); saveMachines(); renderMachineInfo();
-    }
-  });
-  // 機種データのファイルが読み込めなかった時の案内
-  if (!Array.isArray(window.MACHINES)) {
-    const p = document.createElement('p');
-    p.className = 'sub'; p.style.color = '#a05a00';
-    p.textContent = '機種データ(machines.js)が読み込めませんでした。index.html と同じ場所に machines.js があるか確認してください。自分で追加した機種と、ボーダーの手入力は使えます。';
-    $('machineBox').appendChild(p);
-  }
-  renderMachineInfo();
 }
 
 /* ===== 設定 ===== */
@@ -3510,9 +3311,9 @@ function bindSettings() {
 }
 
 load();
-loadMachines();
+loadBorder();
 bindSettings();
-bindMachines();
+bindBorder();
 initConsent();
 showHints();
 window.addEventListener('resize', () => { resize(); resizePhoto(); });

@@ -435,7 +435,7 @@
       <li><b>壁(紫)</b>: 「動かす」で白い四角の点を動かすと、形を変えられます。オレンジの「ワープ」の印は、ステージへの入口です。壁のふちに沿って動かせます。</li>
       <li><b>削除</b>: 釘・風車・役物をタップすると消えます。</li>
       <li>風車・ステージ・役物は、大まかな形で計算しています。</li>
-      <li><b>ボーダー</b>: 打つ台のボーダー(千円250玉あたりの回転数)を入れると、結果と比べて評価します。入れない時は、仮の基準(20回転)で評価します。</li>
+      <li><b>ボーダー</b>: 打つ台のボーダー(千円250玉あたりの回転数)を入れると、総合評価が出ます。推定の真ん中がボーダー以上なら「○」、未満なら「×」です。期待度は、推定の幅の全部がボーダー以上なら「高」、全部が未満なら「低」、またがっていれば「中」です。</li>
     </ul>
   </details>
 </div>
@@ -2871,7 +2871,6 @@ $('photoRunBtn').addEventListener('click', () => {
    ボーダー(自分で入力した数字と比べる。250玉=4円なら千円ぶんの回転数)
    ===================================================================== */
 const BORDER_KEY = 'pachi-border-v1';
-const DEFAULT_BORDER = 20;               // 入力がない時の仮の基準
 const BORDER_MIN = 5, BORDER_MAX = 60;
 const UNIT_LABEL = '千円(250玉)あたり';
 let borderText = '';                     // 入力欄の中身
@@ -2888,14 +2887,14 @@ function loadBorder() {
 }
 function borderNow() {
   const v = parseFloat(borderText);
-  return v >= BORDER_MIN && v <= BORDER_MAX ? { value: v, source: 'manual' } : { value: DEFAULT_BORDER, source: 'default' };
+  return v >= BORDER_MIN && v <= BORDER_MAX ? v : null;     // 入力がない時は null
 }
 function borderNote() {
-  return borderText.trim() ? `ボーダーは${BORDER_MIN}〜${BORDER_MAX}の数字で入れてください。今は仮の基準(${DEFAULT_BORDER}回転)で評価します。`
-    : `ボーダーが未入力の時は、仮の基準(${DEFAULT_BORDER}回転)で評価します。`;
+  return borderText.trim() ? `ボーダーは${BORDER_MIN}〜${BORDER_MAX}の数字で入れてください。`
+    : 'ボーダーを入れると、総合評価が出ます。';
 }
 function renderBorder() {
-  const none = borderNow().source === 'default';
+  const none = borderNow() === null;
   $('mInfo').textContent = none ? borderNote() : '';
   $('mInfo').classList.toggle('hidden', !none);
   renderCompare();
@@ -2917,26 +2916,23 @@ function esc(s) {
 // 結果画面の「ボーダーとの比べ」(ボーダーを変えたら、計算し直さずに出し直す)
 function compareHtml(lo, hi) {
   const b = borderNow();
-  const mid = (lo + hi) / 2, diff = mid - b.value;
-  const where = Math.abs(diff) < 0.5 ? 'ボーダーとほぼ同じ'
-    : `ボーダーより 約${Math.abs(diff).toFixed(1)}回転 ${diff > 0 ? '上' : '下'}`;
-  let s = `基準: ${b.source === 'manual' ? '入力したボーダー' : '仮の基準'} <b>${b.value.toFixed(1)}回転</b><br>`
-    + `推定の真ん中 ${mid.toFixed(1)}回転 → <b>${where}</b>`;
-  if (b.source === 'default') s += '<br>' + borderNote();
-  return `<div class="cmp${b.source === 'default' ? ' warn' : ''}">${s}</div>`;
+  if (b === null) return `<div class="cmp warn">${borderNote()}</div>`;
+  const mid = (lo + hi) / 2, diff = mid - b;
+  const where = diff === 0 ? 'ボーダーとちょうど同じ' : `ボーダーより 約${Math.abs(diff).toFixed(1)}回転 ${diff > 0 ? '上' : '下'}`;
+  return `<div class="cmp">入力したボーダー <b>${b.toFixed(1)}回転</b><br>推定の真ん中 ${mid.toFixed(1)}回転 → <b>${where}</b></div>`;
 }
 /* =====================================================================
-   結果の評価(総合評価 A〜E・釘の評価・期待度・根拠・コメント)
+   結果の評価(総合評価 ○×・釘の評価・期待度・根拠・コメント)
    ===================================================================== */
-// 総合評価: 推定の真ん中が、ボーダーより何%上か下か
-const GRADE_CUT = { A: 0.10, B: 0.03, C: -0.03, D: -0.10 };
-const GRADES = {
-  A: { label: 'ボーダーを十分に上回る', color: '#ff2e6a' },
-  B: { label: 'ボーダーを上回る',       color: '#ff8a1f' },
-  C: { label: 'ボーダー前後',           color: '#ffd400' },
-  D: { label: 'ボーダーを下回る',       color: '#5aa0ff' },
-  E: { label: 'ボーダーを大きく下回る', color: '#a8b0c0' }
+// 総合評価: 推定の真ん中が、入力したボーダー以上かどうか
+const VERDICT = {
+  over:  { mark: '○', label: 'ボーダー以上', color: '#ff2e6a' },
+  under: { mark: '×', label: 'ボーダー未満', color: '#5aa0ff' },
+  none:  { mark: '?', label: 'ボーダーを入れてください', color: '#a8b0c0' }
 };
+function verdictOf(mid, border) { return VERDICT[border === null ? 'none' : mid >= border ? 'over' : 'under']; }
+// コメントと効果音の選び分けだけに使う(ボーダーより何%上か下か)
+const GRADE_CUT = { A: 0.10, B: 0.03, C: -0.03, D: -0.10 };
 // 釘の評価に使う目安
 //   gap … ヘソの幅(mm)。玉は11mm
 //   arr … 狙い目から打った玉のうち、ヘソのすぐ上(NEAR_ZONE)まで来た割合
@@ -2987,6 +2983,7 @@ function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function commentFor(g) { if (!commentCache[g]) commentCache[g] = pick(COMMENTS[g]); return commentCache[g]; }
 
 function gradeOf(mid, border) {
+  if (border === null) return null;
   const r = (mid - border) / border;
   return r >= GRADE_CUT.A ? 'A' : r >= GRADE_CUT.B ? 'B' : r > GRADE_CUT.C ? 'C' : r > GRADE_CUT.D ? 'D' : 'E';
 }
@@ -2997,26 +2994,26 @@ function nailEval(gap, arr) {
   return { label: s >= 1 ? '良さそう' : s <= -1 ? '悪そう' : '普通', g, a };
 }
 // 期待度: 推定の幅の全体がボーダー以上なら高、全体が下なら低、またがっていれば中
-function expectOf(lo, hi, border) { return lo >= border ? '高' : hi < border ? '低' : '中'; }
+function expectOf(lo, hi, border) { return border === null ? '—' : lo >= border ? '高' : hi < border ? '低' : '中'; }
 
 function evalHtml() {
   const e = lastEval;
   if (!e) return '';
   const b = borderNow();
   const mid = (e.lo + e.hi) / 2;
-  const g = gradeOf(mid, b.value), G = GRADES[g];
+  const g = gradeOf(mid, b), G = verdictOf(mid, b);
   const ne = nailEval(e.gap, e.arrival);
-  const ex = expectOf(e.lo, e.hi, b.value);
+  const ex = expectOf(e.lo, e.hi, b);
   const gapWord = ne.g > 0 ? '広め' : ne.g < 0 ? '狭め' : 'ふつう';
   const arrWord = ne.a > 0 ? '多め' : ne.a < 0 ? '少なめ' : 'ふつう';
-  const diff = mid - b.value;
-  const diffWord = Math.abs(diff) < 0.5 ? 'ボーダーとほぼ同じ' : `ボーダーより約${Math.abs(diff).toFixed(1)}回転${diff > 0 ? '上' : '下'}`;
-  const reason = `ヘソの幅は${e.gap.toFixed(1)}mmで${gapWord}、ヘソのすぐ上まで来る玉は${Math.round(e.arrival * 100)}%で${arrWord}。推定の真ん中は${diffWord}です。`;
+  const diff = b === null ? 0 : mid - b;
+  const diffWord = b === null ? '' : diff === 0 ? '推定の真ん中はボーダーとちょうど同じです。' : `推定の真ん中はボーダーより約${Math.abs(diff).toFixed(1)}回転${diff > 0 ? '上' : '下'}です。`;
+  const reason = `ヘソの幅は${e.gap.toFixed(1)}mmで${gapWord}、ヘソのすぐ上まで来る玉は${Math.round(e.arrival * 100)}%で${arrWord}。${diffWord}`;
   const nailCls = ne.label === '良さそう' ? 'good' : ne.label === '悪そう' ? 'bad' : '';
   const exCls = ex === '高' ? 'good' : ex === '低' ? 'bad' : '';
   return `
     <div class="grade" style="--gc:${G.color}">
-      <div class="gl">${g}</div>
+      <div class="gl">${G.mark}</div>
       <div class="gt"><span class="sub">総合評価</span><br><b>${G.label}</b></div>
     </div>
     <div class="evalRow">
@@ -3024,7 +3021,7 @@ function evalHtml() {
       <div class="ev"><span class="sub">期待度</span><b class="${exCls}">${ex}</b></div>
     </div>
     <div class="reason"><b>根拠:</b> ${reason}</div>
-    <div class="comment">${esc(commentFor(g))}</div>
+    ${g ? `<div class="comment">${esc(commentFor(g))}</div>` : ''}
     <h3>ボーダーとの比べ</h3>
     <div id="cmpBox">${compareHtml(e.lo, e.hi)}</div>`;
 }
@@ -3222,7 +3219,7 @@ function playRevealSound(g) {
 }
 function revealResult(lo, hi) {
   const r = $('result');
-  const g = lastEval ? gradeOf((lo + hi) / 2, borderNow().value) : 'C';
+  const b = borderNow(), g = gradeOf((lo + hi) / 2, b) || 'C', V = verdictOf((lo + hi) / 2, b);
   const level = fxLevel();
   const after = () => {
     r.classList.remove('pop'); void r.offsetWidth;
@@ -3234,8 +3231,8 @@ function revealResult(lo, hi) {
   if (level !== 'big') { after(); return; }
   const c = document.createElement('div');
   c.className = 'cutin';
-  c.style.setProperty('--gc', GRADES[g].color);
-  c.innerHTML = `<div class="band"></div><div class="ct">結果発表!!<b>${g}</b></div>`;
+  c.style.setProperty('--gc', V.color);
+  c.innerHTML = `<div class="band"></div><div class="ct">結果発表!!${b === null ? '' : `<b>${V.mark}</b>`}</div>`;
   document.body.appendChild(c);
   setTimeout(() => { c.remove(); after(); }, 1100);
 }

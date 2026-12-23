@@ -68,6 +68,11 @@
   .result h3 { font-size: 15px; margin: 12px 0 4px; }
   .result.warn { border-color: #e0a000; }
   .result.stale { opacity: .45; }
+  .result { scroll-margin-top: 52px; }
+  #hint:empty { display: none; }
+  #simSource .ask { font-size: 17px; font-weight: bold; }
+  #simSource .cnt { margin-top: 2px; }
+  #fixBtn { margin-top: 0; }
   .aim { background: #fff0f0; border: 1px solid #f0b0b0; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
   .pats { font-size: 13px; }
   .pats .p { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
@@ -290,8 +295,6 @@
     <button data-mode="add">釘を追加</button>
     <button data-mode="delete">削除</button>
     <button data-mode="heso">ヘソ釘</button>
-    <button data-mode="wm" class="simOnly">風車を置く</button>
-    <button data-mode="yaku" class="simOnly">役物を置く</button>
   </div>
 
   <!-- ===== 写真の画面 ===== -->
@@ -357,28 +360,42 @@
   <section id="simScreen" class="hidden">
     <div class="status" id="simSource"></div>
     <div class="canvasBox"><canvas id="board"></canvas></div>
-    <div class="legend">
-      <i style="background:#20c8f0"></i>釘
-      <i style="background:#e22"></i>ヘソ釘
-      <i style="background:#e08a00"></i>見落とし候補
-      <i style="background:#f39c12"></i>風車
-      <i style="background:#9b59b6"></i>壁(液晶・枠)
-      <i style="background:#3d7be0"></i>役物
-      <i style="background:#2c2"></i>ヘソに入った玉
-    </div>
     <div class="hint" id="hint"></div>
-    <div class="row hidden" id="wmSizeRow">
-      <label for="wmSize">選んだ風車の大きさ</label>
-      <input type="range" id="wmSize" min="5" max="16" step="0.5" value="9">
-      <span class="val" id="wmSizeVal">直径18mm</span>
-    </div>
-    <div class="tools">
-      <button id="missAllBtn" class="miss">見落とし候補をすべて追加</button>
-      <button id="stageBtn">ステージ: あり</button>
-      <button id="frameAutoBtn">壁を自動に戻す</button>
-      <button id="frameNoneBtn">壁なしにする</button>
+    <div class="modes hidden" id="fixModes">
+      <button data-mode="add">足す</button>
+      <button data-mode="delete">消す</button>
+      <button data-mode="heso">ヘソ釘を選ぶ</button>
     </div>
     <button class="big" id="runBtn">この内容で計算する</button>
+    <button class="redo" id="fixBtn" type="button">釘を直す</button>
+    <details id="simMore">
+      <summary>細かい設定</summary>
+      <p class="sub">風車・役物・壁などを直す所です。普段は使わなくても計算できます。開いている間は、写真の上にすべての印を出します。</p>
+      <div class="legend">
+        <i style="background:#20c8f0"></i>釘
+        <i style="background:#e22"></i>ヘソ釘
+        <i style="background:#e08a00"></i>見落とし候補
+        <i style="background:#f39c12"></i>風車
+        <i style="background:#9b59b6"></i>壁(液晶・枠)
+        <i style="background:#3d7be0"></i>役物
+        <i style="background:#2c2"></i>ヘソに入った玉
+      </div>
+      <div class="modes" id="moreModes">
+        <button data-mode="wm">風車を置く</button>
+        <button data-mode="yaku">役物を置く</button>
+      </div>
+      <div class="row hidden" id="wmSizeRow">
+        <label for="wmSize">選んだ風車の大きさ</label>
+        <input type="range" id="wmSize" min="5" max="16" step="0.5" value="9">
+        <span class="val" id="wmSizeVal">直径18mm</span>
+      </div>
+      <div class="tools">
+        <button id="missAllBtn" class="miss">見落とし候補をすべて追加</button>
+        <button id="stageBtn">ステージ: あり</button>
+        <button id="frameAutoBtn">壁を自動に戻す</button>
+        <button id="frameNoneBtn">壁なしにする</button>
+      </div>
+    </details>
   </section>
 
   <!-- ===== ボーダー(どちらの画面でも使う) ===== -->
@@ -428,12 +445,16 @@
     <ul>
       <li><b>写真から</b>: 「写真を撮る / 選ぶ」で盤面全体の写真を読み込みます。次に、①黄色の枠を盤面に合わせる、②水色の四角を液晶に合わせる、③ヘソをタップする、の3つを行います。枠の中・液晶の外で見つけた釘(水色)と、タップした所のヘソ釘(赤)が付きます。</li>
       <li>「盤面全体で計算する」を押すと、盤面左上の7か所から玉を落として比べ、一番入りやすい位置を<b>赤い丸</b>で示します。</li>
-      <li><b>読み取り確認</b>: アプリが写真をどう読み取ったかを、写真の上に重ねて表示します。玉の動き(緑=ヘソに入った玉)も写真の上で見られます。ここで直して「この内容で計算する」を押すと、前回との違いも表示します。</li>
-      <li><b>見落とし候補</b>(オレンジの点線の丸): 釘が並んでいる所で1本分空いている場所です。タップすると釘を追加します。</li>
-      <li><b>風車を置く</b>: 写真の風車の真ん中をタップします。選んだ風車は、下の「大きさ」で調整できます。</li>
-      <li><b>役物を置く</b>: 指でなぞって四角を描きます(タップだけなら標準の大きさ)。</li>
-      <li><b>壁(紫)</b>: 「動かす」で白い四角の点を動かすと、形を変えられます。オレンジの「ワープ」の印は、ステージへの入口です。壁のふちに沿って動かせます。</li>
-      <li><b>削除</b>: 釘・風車・役物をタップすると消えます。</li>
+      <li><b>読み取り確認</b>: 丸が釘に合っているかを見る画面です。合っていれば、そのまま「この内容で計算する」を押します。前回との違いも表示します。</li>
+      <li><b>釘を直す</b>: 丸を指で押さえると動かせます。「足す」「消す」「ヘソ釘を選ぶ」を押してから、写真をタップして直します。</li>
+      <li><b>細かい設定</b>: 風車・役物・壁・ステージ・見落とし候補を直す所です。普段は使わなくても計算できます。開くと、玉の動き(緑=ヘソに入った玉)も写真の上で見られます。
+        <ul>
+          <li><b>見落とし候補</b>(オレンジの点線の丸): 釘が並んでいる所で1本分空いている場所です。タップすると釘を追加します。</li>
+          <li><b>風車を置く</b>: 写真の風車の真ん中をタップします。選んだ風車は「大きさ」で調整できます。</li>
+          <li><b>役物を置く</b>: 指でなぞって四角を描きます(タップだけなら標準の大きさ)。</li>
+          <li><b>壁(紫)</b>: 白い四角の点を動かすと、形を変えられます。オレンジの「ワープ」の印は、ステージへの入口です。</li>
+          <li>置いた風車・役物は、「釘を直す」の「消す」を押してからタップすると消えます。</li>
+        </ul></li>
       <li>風車・ステージ・役物は、大まかな形で計算しています。</li>
       <li><b>ボーダー</b>: 打つ台のボーダー(千円250玉あたりの回転数)を入れると、総合評価が出ます。推定の真ん中がボーダー以上なら「○」、未満なら「×」です。期待度は、推定の幅の全部がボーダー以上なら「高」、全部が未満なら「低」、またがっていれば「中」です。</li>
     </ul>
@@ -454,7 +475,7 @@ const DT = 0.0005;                   // 計算の時間刻み(秒)
 const MAX_STEPS = 12000;             // 1球あたり最大6秒
 const SPREAD = 6;                    // 落とす位置のばらつき(mm)
 const BALLS_PER_1000 = 250;          // 千円あたりの玉数
-const TIME_BUDGET_MS = 3000;         // 計算にかける時間の目安
+
 
 // 風車・ステージの大まかな扱い
 const WM_R = 9;                      // 風車の半径の初期値(直径18mm)
@@ -571,7 +592,7 @@ const HINTS_SIM = {
   move: '釘・風車・役物を押さえて動かせます。壁(紫)の白い点やワープの印も動かせます。オレンジの点線の丸をタップすると釘を追加します。',
   add: '釘が写っているのに丸が付いていない所をタップすると、釘を追加します。',
   delete: '消したい釘・風車・役物をタップしてください。',
-  heso: 'ヘソの左右の釘をタップして2本選びます(赤色になります)。',
+  heso: 'ヘソの左右の釘をタップして2本選びます(赤色になります)。違う赤い釘は、タップすると外れます。',
   wm: '風車の真ん中をタップすると置けます。置いた風車をタップすると選べて、下で大きさを変えられます。',
   yaku: '役物の形に合わせて、指でなぞって四角を描きます。タップだけなら標準の大きさで置きます。'
 };
@@ -581,9 +602,19 @@ const HINTS_PHOTO = {
   delete: '釘ではない所に付いた丸をタップすると消します。',
   heso: 'ヘソの左右の釘をタップして選びます(赤色)。もう一度タップで解除。'
 };
+// 読み取り確認の画面: fixing=釘を直している間 / showAll()=「細かい設定」を開いている間(すべての印を出す)
+let fixing = false;
+function showAll() { return $('simMore').open; }
+function setFixing(on) {
+  fixing = on;
+  $('fixModes').classList.toggle('hidden', !on);
+  $('fixBtn').textContent = on ? '直し終わった' : '釘を直す';
+  setMode('move');
+}
 function showHints() {
-  $('hint').textContent = HINTS_SIM[mode] || '';
-  $('photoHint').textContent = HINTS_PHOTO[mode] || '風車と役物は「読み取り確認」の画面で置きます。';
+  // 簡単な表示の時は、直している間だけ説明を出す
+  $('hint').textContent = mode === 'move' && !showAll() ? (fixing ? '丸を指で押さえると動かせます。足す・消す時は、下のボタンを押してください。' : '') : HINTS_SIM[mode] || '';
+  $('photoHint').textContent = HINTS_PHOTO[mode] || '風車と役物は「読み取り確認」の「細かい設定」で置きます。';
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -595,20 +626,28 @@ function setScreen(s) {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.screen === s));
   $('photoScreen').classList.toggle('hidden', s !== 'photo');
   $('simScreen').classList.toggle('hidden', s !== 'sim');
-  document.querySelectorAll('.simOnly').forEach(x => x.classList.toggle('hidden', s !== 'sim'));
-  $('modes').classList.toggle('six', s === 'sim');
-  if (s !== 'sim' && (mode === 'wm' || mode === 'yaku')) setMode('move');
-  $('modes').classList.toggle('hidden', s === 'photo' && !!photo.img && photo.step !== 'done');
+  setFixing(false);
+  $('modes').classList.toggle('hidden', s === 'sim' || (!!photo.img && photo.step !== 'done'));
   if (s === 'sim') { syncBoardFromPhoto(); updateSimSource(); resize(); } else resizePhoto();
 }
 function setMode(m) {
   mode = m;
-  document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
+  document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
   showHints();
 }
 $('modes').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b) setMode(b.dataset.mode);
+});
+// 読み取り確認の画面のボタン。もう一度押すと、動かす状態に戻る
+['fixModes', 'moreModes'].forEach(id => $(id).addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && !running) setMode(mode === b.dataset.mode ? 'move' : b.dataset.mode);
+}));
+$('fixBtn').addEventListener('click', () => { if (!running) { sel = null; setFixing(!fixing); draw(); } });
+$('simMore').addEventListener('toggle', () => {
+  if (!showAll() && (mode === 'wm' || mode === 'yaku')) setMode('move');
+  sel = null; showHints(); draw();
 });
 let hintTimer = null;
 function flashHint(msg) {
@@ -624,16 +663,15 @@ function flashHint(msg) {
 function photoBacked() { return !!(board && board.map && photo.img && board.photoId === photo.id); }
 
 function updateSimSource() {
-  const el = $('simSource');
-  if (photoBacked()) {
-    el.textContent = '読み込んだ写真を、アプリがどう読み取ったかを表示しています。違う所を直してから計算してください。';
-    el.classList.remove('warn');
-  } else {
-    el.textContent = photo.img
+  const el = $('simSource'), h = hesoInfo(board.nails), on = photoBacked();
+  const narrow = h && h.gap < BALL_R * 2;
+  const gap = h ? `${(Math.floor(h.gap * 10) / 10).toFixed(1)}mm${narrow ? '(玉より狭い)' : ''}` : '読み取れていません';
+  el.innerHTML = (on ? '<div class="ask">丸は、釘に合っていますか?</div>'
+    : `<div>${photo.img && photo.trialId !== photo.id
       ? '写真のヘソ釘が決まっていないため、お試し用の盤面を表示しています。「写真から」でヘソ釘を選んでください。'
-      : 'お試し用の盤面を表示しています。写真を読み込むと、写真の上に重ねて表示します。';
-    el.classList.toggle('warn', !!photo.img);
-  }
+      : 'お試し用の盤面を表示しています。写真を読み込むと、写真の上に重ねて表示します。'}</div>`)
+    + `<div class="cnt">釘 <b>${board.nails.length}本</b> / ヘソの幅 <b>${gap}</b></div>`;
+  el.classList.toggle('warn', !on && !!photo.img || !h || narrow);
 }
 
 function resize() {
@@ -669,9 +707,9 @@ function frameHandles() {
 function draw() {
   if (!board) return;
   const px = 1 / scale;
-  const onPhoto = photoBacked();
+  const onPhoto = photoBacked(), all = showAll();
   if (!drag) ensureFrame();
-  if (!drag && onPhoto && !board.missing) board.missing = findMissingNails(board);
+  if (!drag && onPhoto && all && !board.missing) board.missing = findMissingNails(board);
 
   // 背景: 写真(盤面の位置に合わせて傾きも直して描く)か、ベージュの盤面
   if (onPhoto) {
@@ -698,7 +736,7 @@ function draw() {
 
   // 壁(液晶・枠)とステージ
   const h = hesoInfo(board.nails);
-  if (board.frame) {
+  if (board.frame && all) {
     const f = board.frame;
     ctx.fillStyle = 'rgba(155,89,182,0.30)';
     ctx.strokeStyle = 'rgba(155,89,182,0.95)';
@@ -736,7 +774,7 @@ function draw() {
   });
 
   // 玉の動きの例
-  for (const t of traces) {
+  if (all) for (const t of traces) {
     ctx.strokeStyle = t.inn ? 'rgba(40,220,60,0.9)' : (onPhoto ? 'rgba(255,255,255,0.35)' : 'rgba(80,80,80,0.25)');
     ctx.lineWidth = (t.inn ? 2 : 1.2) * px;
     ctx.beginPath();
@@ -767,6 +805,8 @@ function draw() {
   if (h) {
     ctx.fillStyle = h.gap >= BALL_R * 2 ? 'rgba(230,60,45,0.35)' : 'rgba(120,120,120,0.4)';
     ctx.fillRect(h.x1, h.y, h.x2 - h.x1, 8);
+  }
+  if (h && all) {
     ctx.fillStyle = onPhoto ? '#ffdddd' : '#7a1d16';
     ctx.font = `${12 * px}px sans-serif`;
     ctx.textAlign = 'center';
@@ -792,7 +832,7 @@ function draw() {
   });
 
   // 見落とし候補
-  if (onPhoto && board.missing) {
+  if (onPhoto && all && board.missing) {
     // 写真でも確かめられた候補は濃く、並び方だけから考えた候補は薄く表示する
     ctx.setLineDash([3 * px, 2 * px]);
     ctx.lineWidth = 2 * px;
@@ -807,7 +847,7 @@ function draw() {
   }
 
   // 試した落下位置と、狙い目
-  if (lastPats) {
+  if (lastPats && all) {
     ctx.fillStyle = 'rgba(230,40,40,0.6)';
     lastPats.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill(); });
   }
@@ -826,6 +866,8 @@ function draw() {
     ctx.setLineDash([]);
   }
 
+  updateSimSource();
+  if (!all) return;
   ctx.strokeStyle = onPhoto ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.45)'; ctx.lineWidth = px;
   ctx.beginPath(); ctx.arc(10, board.h - 10, BALL_R, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = onPhoto ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.55)'; ctx.textAlign = 'left';
@@ -868,11 +910,11 @@ function toMM(e) {
 function simHit(p) {
   const tol = Math.max(3, 16 / scale);
   const near = (x, y, t) => Math.hypot(x - p.x, y - p.y) < t;
-  if (board.frame && screen === 'sim') {
+  if (board.frame && showAll()) {
     if (board.stage.on) { const w = warpPos(); if (near(w.x, w.y, tol * 1.2)) return { kind: 'warp' }; }
     for (const [k, x, y] of frameHandles()) if (near(x, y, tol * 1.2)) return { kind: 'frame', h: k };
   }
-  if (board.missing) {
+  if (board.missing && showAll()) {
     const i = board.missing.findIndex(m => near(m.x, m.y, tol));
     if (i >= 0) return { kind: 'miss', i };
   }
@@ -1225,10 +1267,18 @@ function windmillRoute(b, tr) {
 /* =====================================================================
    玉の動きの計算
    ===================================================================== */
+// 計算に使う「でたらめな数」。毎回同じ順番で出すので、同じ盤面なら何度計算しても同じ結果になる
+let simSeed = 20260101, rndState = simSeed;
+function rnd() {
+  rndState = (rndState + 0x6D2B79F5) | 0;
+  let t = Math.imul(rndState ^ (rndState >>> 15), 1 | rndState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
 function gauss() {
   let u = 0, v = 0;
-  while (u === 0) u = Math.random();
-  while (v === 0) v = Math.random();
+  while (u === 0) u = rnd();
+  while (v === 0) v = rnd();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
@@ -1236,14 +1286,18 @@ const CS = 12, OFF = 20;
 function buildWorld(b, h, frame) {
   const GW = Math.ceil((b.w + OFF * 2) / CS) + 1;
   const GH = Math.ceil((b.h + OFF * 2) / CS) + 1;
-  const cells = Array.from({ length: GW * GH }, () => []);
   const nx = new Float64Array(b.nails.length), ny = new Float64Array(b.nails.length);
-  b.nails.forEach((n, i) => {
-    nx[i] = n.x; ny[i] = n.y;
-    const cx = clamp(Math.floor((n.x + OFF) / CS), 0, GW - 1);
-    const cy = clamp(Math.floor((n.y + OFF) / CS), 0, GH - 1);
-    cells[cy * GW + cx].push(i);
-  });
+  b.nails.forEach((n, i) => { nx[i] = n.x; ny[i] = n.y; });
+  // 速くするために、マスごとに「そのマスにいる玉に届く釘」をまとめておく
+  const reach = Array.from({ length: GW * GH }, () => []), RM = RR + 1.5;
+  for (let k = 0; k < nx.length; k++) {
+    const cx = Math.floor((nx[k] + OFF) / CS), cy = Math.floor((ny[k] + OFF) / CS);
+    for (let gy = Math.max(0, cy - 1); gy <= Math.min(GH - 1, cy + 1); gy++) for (let gx = Math.max(0, cx - 1); gx <= Math.min(GW - 1, cx + 1); gx++) {
+      const x0 = gx * CS - OFF, y0 = gy * CS - OFF;
+      const dx = Math.max(x0 - nx[k], 0, nx[k] - x0 - CS), dy = Math.max(y0 - ny[k], 0, ny[k] - y0 - CS);
+      if (dx * dx + dy * dy < RM * RM) reach[gy * GW + gx].push(k);
+    }
+  }
   const bd = nailBounds(b.nails);
   const F = frame && { cx: frame.cx, cy: frame.cy, a: frame.a + BALL_R, b: frame.b + BALL_R };
   let stage = null;
@@ -1254,7 +1308,7 @@ function buildWorld(b, h, frame) {
     }
   }
   return {
-    GW, GH, cells, nx, ny, hx1: h.x1, hx2: h.x2, hy: h.y, hcx: (h.x1 + h.x2) / 2, near: false,
+    GW, GH, reach, nx, ny, hx1: h.x1, hx2: h.x2, hy: h.y, hcx: (h.x1 + h.x2) / 2, near: false,
     wallL: bd.minX - 10, wallR: bd.maxX + 10,
     frame: F, stage,
     wms: b.windmills.map(w => ({ x: w.x, y: w.y, R: w.r + BALL_R })),
@@ -1270,17 +1324,17 @@ function bounce(v, ux, uy, E, MU, kick) {
   const vt = v.x * tx + v.y * ty;
   const jn = -(1 + E) * vn;
   const jt = Math.min(Math.abs(vt), MU * jn) * Math.sign(vt);
-  const jr = kick ? (Math.random() - 0.5) * 2 * kick * jn : 0;
+  const jr = kick ? (rnd() - 0.5) * 2 * kick * jn : 0;
   v.x += jn * ux - jt * tx + jr * tx;
   v.y += jn * uy - jt * ty + jr * ty;
 }
 
 // 1球を落とす。ヘソに直接入ったら1、ステージ経由で入ったら2、入らなければ0
 function simBall(W, drop, rec) {
-  const { GW, GH, cells, nx, ny, hx1, hx2, hy, wallL, wallR, frame, stage, wms, yakus } = W;
+  const { GW, GH, reach, nx, ny, hx1, hx2, hy, wallL, wallR, frame, stage, wms, yakus } = W;
   const E = PHYS.E, MU = PHYS.MU, JIT = PHYS.JIT;
   let x = drop.x + gauss() * SPREAD, y = drop.y;
-  const v = { x: 150 + gauss() * 100, y: 50 + Math.random() * 100 };
+  const v = { x: 150 + gauss() * 100, y: 50 + rnd() * 100 };
   let lastX = x, lastY = y, via = false;
   W.near = false;   // ヘソのすぐ上まで来たか(釘の評価に使う)
   const hcx = W.hcx;
@@ -1302,7 +1356,7 @@ function simBall(W, drop, rec) {
         if (stage && !via) {
           let da = Math.abs(Math.atan2(dy / frame.b, dx / frame.a) - stage.angle);
           if (da > Math.PI) da = 2 * Math.PI - da;
-          if (da < stage.tol && Math.random() < STAGE.prob) {
+          if (da < stage.tol && rnd() < STAGE.prob) {
             via = true;
             x = stage.sx + gauss() * STAGE.spread; y = stage.sy;
             v.x = gauss() * 60; v.y = 0;
@@ -1350,19 +1404,15 @@ function simBall(W, drop, rec) {
 
     // 釘
     const cx = ((x + OFF) / CS) | 0, cy = ((y + OFF) / CS) | 0;
-    for (let gy = cy - 1; gy <= cy + 1; gy++) {
-      if (gy < 0 || gy >= GH) continue;
-      for (let gx = cx - 1; gx <= cx + 1; gx++) {
-        if (gx < 0 || gx >= GW) continue;
-        const cell = cells[gy * GW + gx];
-        for (let c = 0; c < cell.length; c++) {
-          const k = cell[c];
-          const dx = x - nx[k], dy = y - ny[k], d2 = dx * dx + dy * dy;
-          if (d2 < RR2 && d2 > 1e-9) {
-            const d = Math.sqrt(d2), ux = dx / d, uy = dy / d;
-            x = nx[k] + ux * RR; y = ny[k] + uy * RR;
-            bounce(v, ux, uy, E, MU, JIT);   // 釘の頭の形のばらつきや玉の回転による小さなぶれ
-          }
+    if (cx >= 0 && cy >= 0 && cx < GW && cy < GH) {
+      const cell = reach[cy * GW + cx];
+      for (let c = 0; c < cell.length; c++) {
+        const k = cell[c];
+        const dx = x - nx[k], dy = y - ny[k], d2 = dx * dx + dy * dy;
+        if (d2 < RR2 && d2 > 1e-9) {
+          const d = Math.sqrt(d2), ux = dx / d, uy = dy / d;
+          x = nx[k] + ux * RR; y = ny[k] + uy * RR;
+          bounce(v, ux, uy, E, MU, JIT);   // 釘の頭の形のばらつきや玉の回転による小さなぶれ
         }
       }
     }
@@ -1373,21 +1423,13 @@ function simBall(W, drop, rec) {
     // 釘の間で止まった玉は、後ろから来る玉に押される扱いにする
     if (s % 400 === 399) {
       if (Math.abs(x - lastX) + Math.abs(y - lastY) < 1.5) {
-        v.x += (Math.random() < 0.5 ? -1 : 1) * (120 + Math.random() * 200); v.y -= 50 + Math.random() * 100;
+        v.x += (rnd() < 0.5 ? -1 : 1) * (120 + rnd() * 200); v.y -= 50 + rnd() * 100;
       }
       lastX = x; lastY = y;
     }
     if (rec && s % 8 === 0) rec.push(x, y);
   }
   return 0;
-}
-
-function wilson(k, n, z = 1.645) {
-  if (n === 0) return [0, 0];
-  const p = k / n, z2 = z * z;
-  const c = (p + z2 / (2 * n)) / (1 + z2 / n);
-  const w = (z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n))) / (1 + z2 / n);
-  return [Math.max(0, c - w), Math.min(1, c + w)];
 }
 
 function setRunning(on) {
@@ -1399,19 +1441,86 @@ function setRunning(on) {
 }
 
 const RANGE_W = 3;        // 結果に出す幅(回転)
-const EXTRA_MS = 6000;    // ぶれを小さくするために延ばす時間の上限
+const MAX_MS = 20000;     // とても遅い端末でも、これ以上は待たせない
 
-// 計算: ①落下位置の候補を順番に試す → ②一番よい位置で、改めて多めに計算して回転数を出す
+// 計算: ①落下位置の候補を全部試す → ②良かった3か所をもっと試す → ③一番よい位置で、改めて多めに計算して回転数を出す
+// 玉の数は決まった数にする(時間で打ち切ると、端末の速さや、その時の調子で結果が変わるため)。
+// CHUNK球ずつに小分けして、端末の複数のコアで同時に計算する。
+// 小分けごとに「でたらめな数」の始まりを決めてあるので、どの順番で終わっても結果は同じになる。
+const CHUNK = 500, N_ALL = 1500, N_TOP = 4000, TOP_K = 3, N_FINAL = 25000;
+
+// 1つの小分けを計算する
+function simChunk(W, drop, seed, n) {
+  rndState = seed;
+  const o = { n, k: 0, ks: 0, near: 0 };
+  for (let i = 0; i < n; i++) {
+    const r = simBall(W, drop, null);
+    if (r) o.k++;
+    if (r === 2) o.ks++;
+    if (W.near) o.near++;
+  }
+  return o;
+}
+// 同じ計算を、画面とは別の所(Worker)でも動かせるように、この場で組み立てる。外からは何も読み込まない
+function makeWorkers() {
+  const n = clamp((navigator.hardwareConcurrency || 2) - 1, 1, 6), list = [];
+  try {
+    const consts = { PHYS, SPREAD, G, DT, MAX_STEPS, BALL_R, RR, RR2, STAGE, WM_E, WM_KICK, NEAR_ZONE, CS, OFF };
+    const code = 'let rndState = 0;\n'
+      + Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join('\n') + '\n'
+      + `const clamp = ${clamp.toString()};\n`
+      + [rnd, gauss, bounce, simBall, simChunk].map(fn => fn.toString()).join('\n')
+      + '\nlet W = null; onmessage = e => { const d = e.data; if (d.W) { W = d.W; return; } postMessage(simChunk(W, d.drop, d.seed, d.n)); };';
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    for (let i = 0; i < n; i++) list.push(new Worker(url));
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (e) { list.forEach(w => w.terminate()); return []; }
+  return list;
+}
+// 小分けの一覧を計算して、終わるたびに onOne を呼ぶ。Workerが使えない時は、画面の側で少しずつ計算する
+function runJobs(W, workers, jobs, onOne, stop) {
+  const here = async list => { for (const j of list) { if (stop()) return; onOne(j, simChunk(W, j.drop, j.seed, j.n)); await new Promise(r => setTimeout(r, 0)); } };
+  if (!workers.length) return here(jobs);
+  return new Promise(resolve => {
+    let next = 0, busy = 0, broken = false, last = performance.now();
+    const rest = [], doing = new Map(), mine = workers.slice();
+    const end = () => { if (busy === 0) { clearInterval(watch); resolve(broken ? here(rest.concat(jobs.slice(next))) : undefined); } };
+    // 10秒間どこからも返事がない時は、あきらめて画面の側で計算する(「計算中…」のまま止まらないように)
+    const watch = setInterval(() => {
+      if (performance.now() - last < 10000) return;
+      broken = true; busy = 0; workers.length = 0;
+      mine.forEach(w => { w.dead = true; w.terminate(); });
+      rest.push(...doing.values()); doing.clear();
+      end();
+    }, 1000);
+    const give = w => {
+      if (broken || next >= jobs.length || stop()) { end(); return; }
+      const j = jobs[next++];
+      busy++; doing.set(w, j);
+      w.onmessage = e => { if (w.dead) return; last = performance.now(); busy--; doing.delete(w); onOne(j, e.data); give(w); };
+      w.onerror = e => { if (e.preventDefault) e.preventDefault(); if (w.dead) return; w.dead = true; busy--; doing.delete(w); broken = true; rest.push(j); workers.length = 0; w.terminate(); end(); };
+      w.postMessage({ drop: j.drop, seed: j.seed, n: j.n });
+    };
+    workers.slice().forEach(give);
+  });
+}
+
 function run(onDone) {
   const b = board;
   const h = hesoInfo(b.nails);
-  if (!h) { showMessage('ヘソ周りが読み取れていません。「ヘソ釘」ボタンを押して、ヘソの左右の釘を2本選んでください。ヘソ周りが写っていない場合は、撮り直してください。'); return; }
+  if (!h) {
+    showMessage('ヘソの左右の釘が2本選ばれていません。', [btnName('heso') + 'を押して、ヘソの左右の釘を1本ずつタップしてください(赤くなります)。', 'ヘソの周りが写っていない場合は、撮り直してください。']);
+    return;
+  }
   if (h.gap < BALL_R * 2) {
-    showMessage(`ヘソ釘の間(${h.gap.toFixed(1)}mm)が玉の大きさ(11mm)より狭いため、玉が入りません。ヘソ釘の位置を確認してください。`);
+    showMessage(`ヘソ釘の間が${(Math.floor(h.gap * 10) / 10).toFixed(1)}mmと読み取られていて、玉(11mm)が通れません。`, [
+      `赤い釘が、ヘソの左右の釘に合っているか確かめてください。違う時は${btnName('heso')}で選び直してください。`,
+      ...(photoBacked() ? ['釘が合っている時は、写真の長さの測り方がずれている可能性があります。「写真から」の画面の「大きさの調整」を少し左に動かしてください(結果の回転数も変わります)。'] : [])
+    ]);
     return;
   }
   if (b.nails.length < 30) {
-    showMessage(`釘が${b.nails.length}本しかないため、盤面全体の計算ができません。盤面全体が写った写真で試すか、釘を追加してください。`);
+    showMessage(`釘が${b.nails.length}本しか見つかっていません(30本以上必要です)。`, ['盤面全体が写った写真で試してください。', btnName('add') + 'で、写っている釘をタップして足すこともできます。']);
     return;
   }
 
@@ -1422,45 +1531,39 @@ function run(onDone) {
   const pats = dropPatterns(b);
   const P = pats.length;
   const hits = new Array(P).fill(0), tries = new Array(P).fill(0);
-  const HALF = TIME_BUDGET_MS / 2, MIN1 = 150, MIN2 = 500, MAX1 = 3000, MAX2 = 20000;
-  let phase = 0, rr = 0, best = -1, k2 = 0, k2s = 0, d2 = 0, t1 = 0, nearN = 0;
-  // 計算のぶれの大きさ(回転数で。90%の範囲の半分)
-  const spread = (k, n) => { const [a, b2] = wilson(k, n); return (b2 - a) / 2 * BALLS_PER_1000 * settings.corr; };
+  let best = -1, k2 = 0, k2s = 0, d2 = 0, nearN = 0, count = 0;
+  const TOTAL = P * N_ALL + Math.min(TOP_K, P) * N_TOP + N_FINAL;
+  const byRate = (i, j) => hits[j] / tries[j] - hits[i] / tries[i];
   const t0 = performance.now();
   const bar = $('bar').firstElementChild;
+  bar.style.width = '0%';
+  let seedNo = 0;
+  const jobsFor = (i, n) => Array.from({ length: n / CHUNK }, () => ({ i, drop: pats[i], n: CHUNK, seed: (simSeed + Math.imul(++seedNo, 0x9E3779B1)) | 0 }));
+  const progress = n => { count += n; bar.style.width = Math.min(100, count / TOTAL * 100) + '%'; };
+  const late = () => performance.now() - t0 > MAX_MS;
 
-  function step() {
-    const tEnd = performance.now() + 30;
-    let done = false;
-    while (performance.now() < tEnd) {
-      if (phase === 0) {
-        const r = simBall(W, pats[rr], null);
-        if (r) hits[rr]++;
-        tries[rr]++;
-        rr = (rr + 1) % P;
-        const minT = Math.min(...tries);
-        if (rr === 0 && ((performance.now() - t0 >= HALF && minT >= MIN1) || minT >= MAX1)) {
-          phase = 1;
-          t1 = performance.now();
-          best = 0;
-          for (let i = 1; i < P; i++) if (hits[i] / tries[i] > hits[best] / tries[best]) best = i;
-        }
-      } else {
-        const rec = traces.length < 30 ? [] : null;
-        const r = simBall(W, pats[best], rec);
-        if (rec) traces.push({ pts: rec, inn: r > 0 });
-        if (r) k2++;
-        if (r === 2) k2s++;
-        if (W.near) nearN++;
-        d2++;
-        // 結果を狭い幅で出すので、計算のぶれが小さくなるまで玉を落とす(長くてもEXTRA_MSまで延長)
-        const el = performance.now() - t1;
-        if (d2 >= MAX2 || (el >= HALF && d2 >= MIN2 && (el >= HALF + EXTRA_MS || (d2 % 100 === 0 && spread(k2, d2) <= RANGE_W / 2)))) { done = true; break; }
-      }
-    }
-    bar.style.width = (phase === 0 ? Math.min(50, (performance.now() - t0) / HALF * 50) : Math.min(100, 50 + (performance.now() - t1) / (HALF + EXTRA_MS) * 50)) + '%';
-    if (!done) { setTimeout(step, 0); return; }
-    finish();
+  async function calc() {
+    const workers = makeWorkers();
+    workers.forEach(w => w.postMessage({ W }));
+    const all = workers.slice();
+    const add = (j, r) => { hits[j.i] += r.k; tries[j.i] += r.n; progress(r.n); };
+    const mix = idx => { const q = idx.list.map(i => jobsFor(i, idx.n)), out = []; for (let c = 0; c < idx.n / CHUNK; c++) q.forEach(a => out.push(a[c])); return out; };
+    try {
+      let list = pats.map((q, i) => i);
+      await runJobs(W, workers, mix({ list, n: N_ALL }), add, () => late() && tries.every(n => n > 0));
+      list.sort(byRate);
+      list = list.slice(0, TOP_K);
+      await runJobs(W, workers, mix({ list, n: N_TOP }), add, late);
+      list.sort(byRate);
+      best = list[0];
+      count = TOTAL - N_FINAL;
+      await runJobs(W, workers, jobsFor(best, N_FINAL), (j, r) => { k2 += r.k; k2s += r.ks; nearN += r.near; d2 += r.n; progress(r.n); }, () => late() && d2 >= CHUNK * 2);
+      // 画面に出す玉の道すじ(回転数の計算には入れない)
+      rndState = simSeed;
+      for (let i = 0; i < 30; i++) { const rec = [], r = simBall(W, pats[best], rec); traces.push({ pts: rec, inn: r > 0 }); }
+      finish();
+    } catch (e) { runFailed(e); }
+    finally { all.forEach(w => w.terminate()); }
   }
 
   function finish() {
@@ -1528,14 +1631,31 @@ function run(onDone) {
     revealResult(lo, hi);
     if (onDone) onDone();
   }
-  setTimeout(step, 20);
+  setTimeout(calc, 20);
 }
 
-function showMessage(msg) {
+// 案内の文に出すボタンの名前(画面によって違う)
+function btnName(k) {
+  const sim = screen === 'sim';
+  return k === 'heso' ? (sim ? '「釘を直す」→「ヘソ釘を選ぶ」' : '「ヘソ釘」ボタン') : (sim ? '「釘を直す」→「足す」' : '「釘を追加」');
+}
+// 計算できない時: 理由と、どうすればよいかを出して、そこまで画面を動かす
+function showMessage(reason, fixes = []) {
   const r = $('result');
-  r.className = 'result warn';
+  r.className = 'result warn cant';
   r.style.display = 'block';
-  r.innerHTML = `<div>${msg}</div>`;
+  r.innerHTML = `<h3>計算できません</h3><b>理由</b><ul><li>${esc(reason)}</li></ul>`
+    + (fixes.length ? `<b>どうすればいいか</b><ul>${fixes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+  r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function runFailed(e) {
+  console.error(e);
+  setRunning(false);
+  showMessage('計算の途中で問題が起きました。', ['もう一度、計算のボタンを押してください。', '続けて出る時は、ページを読み込み直して、写真を選び直してください。']);
+}
+// 計算ボタンの処理。途中で問題が起きても、無反応のままにしない
+function onRunClick(fn) {
+  return () => { if (running) return; try { fn(); } catch (e) { runFailed(e); } };
 }
 
 /* =====================================================================
@@ -1816,7 +1936,7 @@ function showCannotJudge(p) {
     <h3>判定できません</h3>
     <b>理由</b>
     <ul>${p.reasons.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-    ${p.onlyHeso ? '<p>ヘソが写っている場合は、「ヘソ釘」ボタンを押して、ヘソの左右の釘を2本タップすると計算できます。</p>' : ''}
+    ${p.onlyHeso ? `<p>ヘソが写っている場合は、${btnName('heso')}を押して、ヘソの左右の釘を2本タップすると計算できます。</p>` : ''}
     <b>撮り直しのコツ</b>
     <ul>${RETAKE_GUIDE.map(t => `<li>${t}</li>`).join('')}</ul>
     <div class="caution">撮影の前に、お店の許可を確認してください。</div>`;
@@ -2271,7 +2391,7 @@ function updateStepUI() {
   $('photoRunBtn').classList.toggle('hidden', !!inStep);
   $('photoHint').classList.toggle('hidden', !!inStep);
   $('stepRedo').classList.toggle('hidden', st !== 'done');
-  $('modes').classList.toggle('hidden', screen === 'photo' && !!inStep);
+  $('modes').classList.toggle('hidden', screen === 'sim' || !!inStep);
   updatePhotoStatus();
   drawPhoto();
 }
@@ -2856,8 +2976,7 @@ function syncPhotoFromBoard() {
   updatePhotoStatus();
 }
 
-$('photoRunBtn').addEventListener('click', () => {
-  if (running) return;
+$('photoRunBtn').addEventListener('click', onRunClick(() => {
   const pr = photoProblems();
   if (pr.reasons.length) { showCannotJudge(pr); return; }
   board = photoToBoard(board);
@@ -2865,7 +2984,7 @@ $('photoRunBtn').addEventListener('click', () => {
   sel = null; markStale();
   save();
   run(() => { photo.aim = true; drawPhoto(); });
-});
+}));
 
 /* =====================================================================
    ボーダー(自分で入力した数字と比べる。250玉=4円なら千円ぶんの回転数)
@@ -3292,19 +3411,19 @@ function bindSettings() {
   });
   $('resetBtn').addEventListener('click', () => {
     if (confirm('お試し用の盤面に戻しますか?(読み込んだ写真の読み取り結果は、「写真から」の画面に残ります)')) {
-      board = presetBoard(); sel = null; prevRange = null; photo.aim = null; photo.dirty = true;
+      board = presetBoard(); sel = null; prevRange = null; photo.trialId = photo.id; photo.aim = null; photo.dirty = true;
       markStale(); save(); updateSimSource(); resize();
     }
   });
-  $('runBtn').addEventListener('click', () => {
-    if (running) return;
-    if (photoBacked()) {
-      syncPhotoFromBoard();
+  $('runBtn').addEventListener('click', onRunClick(() => {
+    if (photoBacked()) syncPhotoFromBoard();
+    // 写真があるのに読み取りが終わっていない時は、お試し用の盤面で計算せずに理由を出す
+    if (photoBacked() || (photo.img && photo.trialId !== photo.id)) {
       const pr = photoProblems();
       if (pr.reasons.length) { showCannotJudge(pr); return; }
     }
     run(() => { if (photoBacked()) photo.aim = true; drawPhoto(); });
-  });
+  }));
 }
 
 load();
